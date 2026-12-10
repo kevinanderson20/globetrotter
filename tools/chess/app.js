@@ -103,7 +103,7 @@ let SES=null;
 const lessonDone=id=>S.done[id]||0;
 const nextLesson=()=>LESSONS.find(l=>!S.done[l.id])||null;
 function openPlay(){ document.body.classList.add("playing"); play.hidden=false; scrollTo(0,0); initBoard(); requestAnimationFrame(()=>CG.redrawAll()); }
-function closePlay(){ engineStop(); onMove=null; onSelect=null; SES=null; play.hidden=true; document.body.classList.remove("playing"); $('promo').hidden=true; home(); }
+function closePlay(){ engineStop(); onMove=null; onSelect=null; if(SES&&SES.timer) clearInterval(SES.timer); SES=null; if(CG&&CG.state&&!CG.state.coordinates){ CG.set({coordinates:true}); CG.redrawAll(); } play.hidden=true; document.body.classList.remove("playing"); $('promo').hidden=true; home(); }
 $('pclose').onclick=()=>{ if(SES&&SES.kind==="game") saveGame(); closePlay(); };
 function setProgress(i,n){ $('pfill').style.width=`${Math.round(i/n*100)}%`; }
 function startLesson(L){ const items=[...(L.intro||[]).map(x=>({t:"intro",x})),...L.drills.map(d=>({t:"drill",d}))];
@@ -144,7 +144,7 @@ function drillPuzzle(d){ const s=SES, ch=new Chess(d.fen); s.ch=ch; let k=0; con
       fb(`<b>${alt?"That works too!":["Yes!","Exactly.","Right!"][k%3]}</b> ${esc((d.why&&d.why[k])||"")}${alt?` <span class="muted">(The idea we had in mind was ${esc(st.san)}.)</span>`:""}`,"good");
       $('hint').disabled=$('showme').disabled=true;
       if(st.reply&&!alt){ await sleep(900); const r=apply(ch,st.reply); show(ch,{orient:orientOf(d.fen),you,last:[r.from,r.to]}); k++; prompt(); fb(`${sideName(r.color)} replied ${esc(fmtSan(r,fen0))}.`,""); }
-      else { if(s.tries||s.shown) s.miss++; onMove=null; $('hint').parentNode.innerHTML=`<button class="btn go wide" id="nx">Continue</button>`; $('nx').onclick=drillNext; }
+      else { if(s.tries||s.shown) s.miss++; if(LESSON_THEME[s.L.id]) recordTheme([LESSON_THEME[s.L.id]],!(s.tries||s.shown)); onMove=null; $('hint').parentNode.innerHTML=`<button class="btn go wide" id="nx">Continue</button>`; $('nx').onclick=drillNext; }
       return; }
     s.tries++; snd("no"); const fen=ch.fen(), c2=new Chess(fen); let m; try{ m=c2.move(mv(u)); }catch(e){ show(ch,{orient:orientOf(d.fen),you}); return; }
     fb(`<b>Not quite.</b> <span id="whyx">Let me see why…</span>`,"bad"); show(ch,{orient:orientOf(d.fen),you});
@@ -256,6 +256,8 @@ async function userMove(u){ const s=SES; if(s.busy) return; s.busy=true; const f
         $('coach').hidden=false; $('coach').className="coachbox "+(g[0]>=.3?"bl":"mi");
         $('coach').innerHTML=`<b>${g[1]}.</b> ${esc(why)} <span class="better">Better was ${esc(best)}.</span><div class="row2"><button class="btn go small" id="cback">Take it back</button><button class="btn ghost small" id="ckeep">Keep playing</button></div>`;
         $('cback').onclick=()=>{ s.ch.undo(); delete s.marks[ply]; $('coach').hidden=true; saveGame(); s.busy=false; turn(); };
+        const kinds=classifyMistake(f,b.pv,s.ch.fen(),a.pv); if(kinds.length) $('coach').querySelector('.row2').insertAdjacentHTML("beforebegin",`<div class="tchips">${kinds.filter(t=>THN[t]).map(t=>`<span class="tchip">${esc(THN[t].n)}</span>`).join("")}</div>`);
+        const logged=()=>{ if(!s.logged) s.logged={}; if(!s.logged[ply]){ s.logged[ply]=1; recordTheme(kinds,false,"game"); } }; logged();
         $('ckeep').onclick=()=>{ $('coach').hidden=true; addDeck(f,b.m,u,why); turn(); }; return; }
       if(!g&&b.m===u.slice(0,4)&&Math.abs(b.v)<3000){ const o=outcome(f,b.pv,s.you); if(o.net>=2||(b.mate!=null)) { $('coach').hidden=false; $('coach').className="coachbox gd"; $('coach').innerHTML=`<b>Best move!</b> ${esc(whyBest(f,b.m))}.`; } } } }
   turn(); }
@@ -266,6 +268,7 @@ function takeBack(){ const s=SES; if(s.over) return; engineStop(); let n=s.ch.tu
 function endGame(why){ const s=SES; if(s.over) return; s.over=true; s.busy=true; onMove=null; const ch=s.ch; let res="draw", t="Draw";
   if(why==="resign"){ res="loss"; t="You resigned"; } else if(ch.isCheckmate()){ res=ch.turn()===s.you?"loss":"win"; t=res==="win"?"Checkmate. You win!":"Checkmate. The engine wins."; }
   else if(ch.isStalemate()) t="Stalemate: a draw"; else if(ch.isThreefoldRepetition()) t="Draw by repetition"; else if(ch.isInsufficientMaterial()) t="Draw: not enough pieces to mate"; else if(ch.isDraw()) t="Draw by the 50-move rule";
+  if(s.coach==="live"){ if(!S.reviewed) S.reviewed={}; S.reviewed[gidOf(ch.pgn())]=1; }
   S.games.unshift({r:res,lv:S.game.level,you:s.you,n:Math.ceil(ch.history().length/2),at:Date.now(),pgn:ch.pgn()}); S.games=S.games.slice(0,30); S.game=null; practiced(); save();
   snd(res==="win"?"done":res==="loss"?"no":"ok"); refresh(); status(t);
   $('coach').hidden=false; $('coach').className="coachbox "+(res==="win"?"gd":res==="loss"?"bl":"mi");
@@ -279,10 +282,11 @@ async function review(pgn,you){ const ch=new Chess(); ch.loadPgn(pgn); const h=c
   const marks={}, bad=[];
   h.forEach((m,i)=>{ if(m.color!==you) return; const b=ev[i], a=ev[i+1]; if(!b||!a) return; const loss=wc(b.v,you)-wc(a.v,you), g=grade(loss); if(g&&b.m&&b.m!==m.from+m.to+(m.promotion||"")){ marks[i]=g[2]; bad.push({i,g,m,b,a,fen:fens[i],after:fens[i+1]}); } });
   const cnt=k=>bad.filter(x=>x.g[1]===k).length;
-  for(const x of bad) if(x.g[0]>=.2){ const why=whyBad(x.after,{lines:[x.a]},you); addDeck(x.fen,x.b.m,x.m.from+x.m.to+(x.m.promotion||""),why); }
+  for(const x of bad) if(x.g[0]>=.2){ const why=whyBad(x.after,{lines:[x.a]},you); addDeck(x.fen,x.b.m,x.m.from+x.m.to+(x.m.promotion||""),why); x.kinds=classifyMistake(x.fen,x.b.pv,x.after,x.a.pv); }
+  if(!S.reviewed) S.reviewed={}; const gid=gidOf(pgn); if(!S.reviewed[gid]){ S.reviewed[gid]=1; const ks=Object.keys(S.reviewed); if(ks.length>40) delete S.reviewed[ks[0]]; bad.forEach(x=>x.kinds&&recordTheme(x.kinds,false,"game")); }
   save();
   const go=k=>{ const x=bad[k]; const cc=new Chess(x.fen); show(cc,{orient:s.orient,shapes:[A(x.m.from+x.m.to,"red"),A(x.b.m,"green")]});
-    const o=outcome(x.after,x.a.pv,you); $('rvd').innerHTML=`<p><b>Move ${Math.floor(x.i/2)+1}: ${esc(x.m.san)} was ${x.g[1]==="Inaccuracy"?"an":"a"} ${x.g[1].toLowerCase()}.</b> ${esc(whyBad(x.after,{lines:[x.a]},you))}</p><p class="better">Better was ${esc(whyBest(x.fen,x.b.m,o.sq))}.</p>
+    const o=outcome(x.after,x.a.pv,you); $('rvd').innerHTML=`<p><b>Move ${Math.floor(x.i/2)+1}: ${esc(x.m.san)} was ${x.g[1]==="Inaccuracy"?"an":"a"} ${x.g[1].toLowerCase()}.</b> ${esc(whyBad(x.after,{lines:[x.a]},you))}</p><p class="better">Better was ${esc(whyBest(x.fen,x.b.m,o.sq))}.</p>${x.kinds&&x.kinds.length?`<div class="tchips">${x.kinds.filter(t=>THN[t]).map(t=>`<span class="tchip">${esc(THN[t].n)}</span>`).join("")}</div>`:""}
       <button class="btn ghost small" id="rtry">Try to find it</button>`;
     $('rtry').onclick=()=>{ show(cc,{orient:s.orient,you:s.orient}); $('rvd').innerHTML=`<p>Find the better move for ${sideName(you)}.</p><div class="fb" id="fb"></div>`; s.ch=cc;
       onMove=async u=>{ const c3=new Chess(x.fen); let mm; try{ mm=c3.move(mv(u)); }catch(e){ return show(cc,{orient:s.orient,you:s.orient}); }
@@ -297,6 +301,7 @@ async function review(pgn,you){ const ch=new Chess(); ch.loadPgn(pgn); const h=c
   panel.querySelectorAll(".rvi").forEach(b=>b.onclick=()=>{ panel.querySelectorAll(".rvi").forEach(x=>x.classList.toggle("on",x===b)); go(+b.dataset.k); });
   if(bad.length) panel.querySelector(".rvi").click(); else show(new Chess(fens[fens.length-1]),{orient:s.orient});
   $('rdone').onclick=closePlay; }
+const gidOf=pgn=>pgn.length+":"+pgn.slice(-40);
 function addDeck(fen,best,played,why){ if(S.deck.some(x=>x.fen===fen)) return; S.deck.unshift({fen,best,played,why,at:Date.now()}); S.deck=S.deck.slice(0,60); save(); }
 // learn from your games: your own mistakes, as puzzles
 function startDeck(){ if(!S.deck.length) return; const items=S.deck.slice(0,10); SES={kind:"deck",items,i:0,right:0}; openPlay(); deckStep(); }
@@ -312,6 +317,7 @@ function deckStep(){ const s=SES; setProgress(s.i,s.items.length); if(s.i>=s.ite
     if(ok){ snd("ok"); show(c3,{orient,last:[mm.from,mm.to]}); fb(`<b>Yes!</b> ${esc(mm.san)} is the move.${x.why?` <span class="muted">Your move in the game: ${esc(x.why)}</span>`:""}`,"good"); fin(true); }
     else { tries++; snd("no"); show(ch,{orient,you:orient}); fb(tries>=2?"Not that one. Look for checks, captures and threats first.":"Not that one. Try again.","bad"); if(tries>=2) arrows([Circ(x.best.slice(0,2),"yellow")]); } }; }
 
+/*TRAIN*/
 /* ================= home ================= */
 function setupSheet(){ app.innerHTML=`<div class="bar"><button class="x" data-act="home" aria-label="Back"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M14 4 7 11l7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="ttl">Play the computer</div></div>
   <section class="card"><h3>Strength</h3><div class="levels">${LEVELS.map((l,i)=>`<button class="lvl" data-act="lv" data-i="${i}" aria-pressed="${S.level===i}"><b>${i+1}</b><span>${esc(l.n)}</span><small>${esc(l.e)}</small></button>`).join("")}</div>
@@ -323,14 +329,17 @@ function setupSheet(){ app.innerHTML=`<div class="bar"><button class="x" data-ac
 function home(){ const nl=nextLesson(), g=S.game, nd=Object.keys(S.done).length, wins=S.games.filter(x=>x.r==="win").length;
   app.innerHTML=`
   <div class="brand"><h1>Chess</h1></div>
-  <div class="chips"><span class="chip"><b>${nd}</b><small>of ${LESSONS.length} lessons</small></span><span class="chip"><b>${S.games.length}</b><small>games · ${wins} won</small></span>${S.deck.length?`<span class="chip"><b>${S.deck.length}</b><small>to review</small></span>`:""}</div>
-  <button class="next" style="--cc:#3c6e47" data-act="${g?"resume":"setup"}"><span class="eyebrow">${g?"Game in progress":"Play"}</span><h2>${g?`Back to your game`:"Play the computer"}</h2>
-    <p>${g?`${esc(LEVELS[g.level].n)} · you have ${g.you==="w"?"White":"Black"} · ${esc(COACH[g.coach])}`:`${esc(LEVELS[S.level].n)} (${esc(LEVELS[S.level].e)}) · ${esc(COACH[S.coach])}`}</p><span class="go">${g?"Continue":"New game"}</span></button>
+  <div class="chips"><span class="chip"><b>${S.pz.r}</b><small>puzzle rating</small></span>${streakNow()?`<span class="chip"><b>${streakNow()}</b><small>day streak</small></span>`:""}<span class="chip"><b>${nd}</b><small>of ${LESSONS.length} lessons</small></span><span class="chip"><b>${S.games.length}</b><small>games · ${wins} won</small></span></div>
+  ${g?`<button class="next" style="--cc:#3c6e47" data-act="resume"><span class="eyebrow">Game in progress</span><h2>Back to your game</h2>
+    <p>${esc(LEVELS[g.level].n)} · you have ${g.you==="w"?"White":"Black"} · ${esc(COACH[g.coach])}</p><span class="go">Continue</span></button>`:""}
+  ${dailyHero()}
   <div class="duo">
+    ${puzTiles()}
+    <button class="tile" data-act="setup"><b>${g?"New game":"Play the computer"}</b><span>${esc(LEVELS[S.level].n)} (${esc(LEVELS[S.level].e)}) · ${esc(COACH[S.coach])}</span></button>
     ${nl?`<button class="tile" data-act="lesson" data-id="${nl.id}"><b>Next lesson</b><span>${esc(nl.title)}: ${esc(nl.sub)}</span></button>`:`<button class="tile" disabled><b>All lessons done</b><span>Replay any of them below</span></button>`}
-    <button class="tile" data-act="deck" ${S.deck.length?"":"disabled"}><b>Learn from your games</b><span>${S.deck.length?`${S.deck.length} position${S.deck.length>1?"s":""} where you went wrong`:"Mistakes from your games show up here"}</span></button>
-    ${g?`<button class="tile" data-act="setup"><b>New game</b><span>Pick a level and color</span></button>`:""}
+    ${S.deck.length?`<button class="tile" data-act="deck"><b>Learn from your games</b><span>${S.deck.length} position${S.deck.length>1?"s":""} where you went wrong</span></button>`:""}
   </div>
+  ${trainCards()}
   ${LESSON_UNITS.map(u=>{ const ls=LESSONS.filter(l=>l.u===u.key), dn=ls.filter(l=>S.done[l.id]).length; return `<section class="card unit" style="--cc:${u.c}">
     <div class="uhead"><div><h3>${esc(u.name)}</h3><p class="muted">${esc(u.sub)}</p></div><span class="ucount">${dn}/${ls.length}</span></div>
     ${ls.map((l,i)=>{ const st=S.done[l.id]||0, isN=nl&&nl.id===l.id; return `<button class="lrow ${st?"done":""} ${isN?"nx":""}" data-act="lesson" data-id="${l.id}"><span class="lnum">${st?"✓":i+1}</span><span class="lt"><b>${esc(l.title)}</b><span>${esc(l.sub)}</span></span>${st?`<span class="lst">${"★".repeat(st)}<i>${"★".repeat(3-st)}</i></span>`:""}</button>`; }).join("")}</section>`; }).join("")}
@@ -338,13 +347,16 @@ function home(){ const nl=nextLesson(), g=S.game, nd=Object.keys(S.done).length,
   <section class="card"><h3>How it works</h3><div class="how">
     <p><b>Lessons</b> show an idea, then hand you the board. Try the move first; if it's wrong, the engine shows you why.</p>
     <p><b>Play the computer</b> at eight strengths. The live coach stops you after a mistake and lets you take it back, or play freely and review the game after.</p>
-    <p><b>Learn from your games</b> turns your own mistakes into puzzles, so you don't repeat them.</p></div></section>
+    <p><b>Learn from your games</b> turns your own mistakes into puzzles, so you don't repeat them.</p>
+    <p><b>Puzzles</b> come from real engine games and every move is checked: only one move wins. There's no daily limit on anything here.</p></div></section>
   <div class="foot"><div id="bk" style="width:100%"></div>
     <div class="row" style="justify-content:center"><button class="btn ghost small" data-act="sound">Sounds ${S.sound?"on":"off"}</button></div>
     <p class="credits">Engine: Stockfish 19 (GPL-3.0) via stockfish.js. Board: chessground (GPL-3.0). Rules: chess.js (BSD-2). Pieces: Colin M.L. Burnett (CC BY-SA 3.0). Source for all of these is on GitHub; the engine's license is in chess/engine/Copying.txt.</p>
     <div>Version ${esc(APP_VERSION)}</div></div>`;
-  if(window.GT_BK) GT_BK.ui($('bk'),{beforeBackup:save}); }
+  if(window.GT_BK) GT_BK.ui($('bk'),{beforeBackup:save});
+  loadPZ().then(()=>{ const t=$('themes'); if(t) t.innerHTML=themeList(); }).catch(()=>{}); }
 app.addEventListener("click",e=>{ const b=e.target.closest("[data-act]"); if(!b||b.disabled) return; const a=b.dataset.act; ac();
+  if(trainClick(a,b)!==false) return;
   if(a==="lesson") return startLesson(LESSONS.find(l=>l.id===b.dataset.id));
   if(a==="setup") return setupSheet();
   if(a==="resume") return startGame();
@@ -367,5 +379,5 @@ setTimeout(checkUpdate,1500);
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); else saveGame(); });
 // warm the engine up in the background so the first lesson or game doesn't wait for it
 setTimeout(()=>engine().catch(()=>{}),2500);
-window.CHESS={get SES(){ return SES; }, run, engine, LESSONS, move:u=>onMove&&onMove(u), tap:k=>onSelect&&onSelect(k)};
+window.CHESS={get SES(){ return SES; }, get PZ(){ return PZ; }, loadPZ, TH, run, engine, LESSONS, move:u=>onMove&&onMove(u), tap:k=>onSelect&&onSelect(k)};
 home();

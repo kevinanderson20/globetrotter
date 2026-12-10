@@ -174,6 +174,8 @@ page = with_premium(open('tools/chess/page.html', encoding='utf-8').read())
 page = rep(page, '/*CGCSS*/', open('tools/chess/vendor/cg.css', encoding='utf-8').read(), 1)
 code = rep(open('tools/chess/app.js', encoding='utf-8').read(), 'const APP_VERSION="dev";', f'const APP_VERSION="{VERSION}";', 1)
 code = rep(code, '/*LESSONS*/', open('tools/chess/lessons.gen.js', encoding='utf-8').read(), 1)
+code = rep(code, '/*TRAIN*/', open('tools/chess/train.js', encoding='utf-8').read(), 1)
+code = open('tools/chess/themes.js', encoding='utf-8').read() + '\n' + code
 vendor = open('tools/chess/vendor/chess.min.js', encoding='utf-8').read() + '\n' + open('tools/chess/vendor/cg.min.js', encoding='utf-8').read()
 page = rep(page, '/*APP*/', _bk + '\n' + vendor + '\n' + code, 1)
 os.makedirs('chess/engine', exist_ok=True)
@@ -181,6 +183,9 @@ open('chess/index.html', 'w', encoding='utf-8').write(page)
 import shutil
 for f in ('stockfish-19-lite-single.js', 'stockfish-19-lite-single.wasm', 'Copying.txt'):
     shutil.copyfile('tools/chess/engine/' + f, 'chess/engine/' + f)
+os.makedirs('chess/data', exist_ok=True)
+for f in os.listdir('tools/chess/data'):
+    shutil.copyfile('tools/chess/data/' + f, 'chess/data/' + f)
 print('chess/index.html', len(page), VERSION)
 
 # ---------------- Games (memory, speed and logic games; first called Brain) ----------------
