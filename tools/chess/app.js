@@ -330,12 +330,12 @@ function home(){ const nl=nextLesson(), g=S.game, nd=Object.keys(S.done).length,
   app.innerHTML=`
   <div class="brand"><h1>Chess</h1></div>
   <div class="chips"><span class="chip"><b>${S.pz.r}</b><small>puzzle rating</small></span>${streakNow()?`<span class="chip"><b>${streakNow()}</b><small>day streak</small></span>`:""}<span class="chip"><b>${nd}</b><small>of ${LESSONS.length} lessons</small></span><span class="chip"><b>${S.games.length}</b><small>games · ${wins} won</small></span></div>
-  ${g?`<button class="next" style="--cc:#3c6e47" data-act="resume"><span class="eyebrow">Game in progress</span><h2>Back to your game</h2>
-    <p>${esc(LEVELS[g.level].n)} · you have ${g.you==="w"?"White":"Black"} · ${esc(COACH[g.coach])}</p><span class="go">Continue</span></button>`:""}
+  <button class="next" style="--cc:#3c6e47" data-act="${g?"resume":"setup"}"><span class="eyebrow">${g?"Game in progress":"Play now"}</span><h2>${g?"Back to your game":"Play the computer"}</h2>
+    <p>${g?`${esc(LEVELS[g.level].n)} · you have ${g.you==="w"?"White":"Black"} · ${esc(COACH[g.coach])}`:`${esc(LEVELS[S.level].n)} (${esc(LEVELS[S.level].e)}) · ${esc(COACH[S.coach])}`}</p><span class="go">${g?"Continue":"New game"}</span></button>
   ${dailyHero()}
   <div class="duo">
     ${puzTiles()}
-    <button class="tile" data-act="setup"><b>${g?"New game":"Play the computer"}</b><span>${esc(LEVELS[S.level].n)} (${esc(LEVELS[S.level].e)}) · ${esc(COACH[S.coach])}</span></button>
+    ${g?`<button class="tile" data-act="setup"><b>New game</b><span>Pick a level and color</span></button>`:""}
     ${nl?`<button class="tile" data-act="lesson" data-id="${nl.id}"><b>Next lesson</b><span>${esc(nl.title)}: ${esc(nl.sub)}</span></button>`:`<button class="tile" disabled><b>All lessons done</b><span>Replay any of them below</span></button>`}
     ${S.deck.length?`<button class="tile" data-act="deck"><b>Learn from your games</b><span>${S.deck.length} position${S.deck.length>1?"s":""} where you went wrong</span></button>`:""}
   </div>
