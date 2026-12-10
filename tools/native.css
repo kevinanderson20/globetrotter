@@ -38,7 +38,7 @@ h1,h2,h3,b{letter-spacing:-.02em}
 .has-tabbar.pg-world .home{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
 
 /* the tab bar */
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:7px max(6px,env(safe-area-inset-right,0px)) calc(5px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:7px max(6px,env(safe-area-inset-right,0px)) calc(5px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));
   background:var(--glass);backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);border-top:.5px solid var(--line)}
 .tabbar a{display:grid;justify-items:center;gap:3px;text-decoration:none;color:var(--ink-3);font:600 10.5px/1.15 var(--f-body);letter-spacing:.005em;-webkit-tap-highlight-color:transparent;padding:2px 0;transition:transform 120ms var(--ease-out,ease-out)}
 .tabbar a:active{transform:scale(.92)}

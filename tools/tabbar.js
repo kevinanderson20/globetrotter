@@ -2,7 +2,7 @@
 /* The bottom tab bar shared by every tab (tools/tabbar.js, copied in by tools/build_editions.py).
    Outline icons for the other tabs, a filled icon in the tint color for the one you're on. */
 (function(){
-  const m=location.pathname.match(/\/(usa|earth|math|games|elements)\/(?:index\.html)?$/), cur=m?m[1]:"", root=m?"../":"./";
+  const m=location.pathname.match(/\/(usa|earth|math|games|elements|chess)\/(?:index\.html)?$/), cur=m?m[1]:"", root=m?"../":"./";
   const I=(o,f)=>`<svg viewBox="0 0 28 28" aria-hidden="true"><g class="o" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${o}</g><g class="f">${f}</g></svg>`;
   const T=[
     ["",'World',I('<circle cx="14" cy="14" r="10"/><path d="M4 14h20M14 4c3 3 4.5 6.5 4.5 10S17 21 14 24c-3-3-4.5-6.5-4.5-10S11 7 14 4z"/>',
@@ -16,7 +16,9 @@
     ["games","Games",I('<path d="M8.5 8h11a5.5 5.5 0 0 1 5.3 7l-1.3 4.6a3 3 0 0 1-5 1.3L16 18.5h-4L9.5 21a3 3 0 0 1-5-1.3L3.2 15a5.5 5.5 0 0 1 5.3-7z"/><path d="M9.5 11.5v4M7.5 13.5h4"/><circle cx="18.5" cy="12.5" r=".9" fill="currentColor"/><circle cx="20.5" cy="14.8" r=".9" fill="currentColor"/>',
       '<path d="M8.5 7.5h11a6 6 0 0 1 5.8 7.6L24 19.8a3.2 3.2 0 0 1-5.4 1.4l-2.4-2.6h-4.4l-2.4 2.6A3.2 3.2 0 0 1 4 19.8l-1.3-4.7a6 6 0 0 1 5.8-7.6z" fill="currentColor"/><path d="M9.5 11.5v4M7.5 13.5h4" stroke="var(--glass-solid,#fff)" stroke-width="1.8" stroke-linecap="round"/><circle cx="18.5" cy="12.3" r="1.1" fill="var(--glass-solid,#fff)"/><circle cx="20.6" cy="14.7" r="1.1" fill="var(--glass-solid,#fff)"/>')],
     ["elements","Elements",I('<path d="M3.5 5.5h4v13h-4zM20.5 5.5h4v13h-4zM9.5 10.5h9v8h-9zM7.5 22.5h13"/>',
-      '<path d="M3 5h5v14H3zM20 5h5v14h-5zM9.5 10h9v9h-9z" fill="currentColor"/><path d="M7.5 22.5h13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>')]
+      '<path d="M3 5h5v14H3zM20 5h5v14h-5zM9.5 10h9v9h-9z" fill="currentColor"/><path d="M7.5 22.5h13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>')],
+    ["chess","Chess",I('<path d="M9.2 22.5C9.2 19.4 10.6 17.6 13.2 15.6L10.6 15.1C9.2 15.9 7.6 15.7 6.8 14.6L6.3 13.2C6.2 12.2 6.9 11.2 8 10.2L10.4 7.6L11.6 4.6L13.6 6.7C17.9 7 20.9 10.4 20.9 15.4L20.6 22.5ZM7.6 23.5h13.6"/><circle cx="11.6" cy="10" r=".7" fill="currentColor" stroke="none"/>',
+      '<path fill="currentColor" fill-rule="evenodd" d="M9.2 22.5C9.2 19.4 10.6 17.6 13.2 15.6L10.6 15.1C9.2 15.9 7.6 15.7 6.8 14.6L6.3 13.2C6.2 12.2 6.9 11.2 8 10.2L10.4 7.6L11.6 4.6L13.6 6.7C17.9 7 20.9 10.4 20.9 15.4L20.6 22.5ZM12.65 10a1.05 1.05 0 1 1-2.1 0a1.05 1.05 0 1 1 2.1 0Z"/><rect x="7" y="22.3" width="14.8" height="2.4" rx="1.2" fill="currentColor"/>')]
   ];
   const nav=document.createElement("nav"); nav.className="tabbar"; nav.setAttribute("aria-label","Tabs");
   nav.innerHTML=T.map(([k,n,ic])=>`<a href="${root}${k?k+"/":""}"${k===cur?' aria-current="page"':""}>${ic}<span>${n}</span></a>`).join("");

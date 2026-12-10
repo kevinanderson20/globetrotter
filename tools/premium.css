@@ -235,7 +235,7 @@ hr{border:0;height:.5px;background:var(--sep)}
 
 /* ================= WORLD / USA / EARTH ================= */
 .pg-world .next{border-radius:22px!important;box-shadow:none!important;background:linear-gradient(180deg,color-mix(in srgb,var(--cc,#34a853) 88%,#fff),var(--cc,#34a853))!important}
-.pg-world .next .eyebrow,.pg-world .daily .eyebrow{color:#fff!important;opacity:.8}
+.pg-world .next .eyebrow,.pg-world .daily .eyebrow,.pg-chess .next .eyebrow{color:#fff!important;opacity:.8}
 .pg-world .next h2{font-weight:700;letter-spacing:-.02em}
 .pg-world .next .go{border-radius:var(--r-btn)!important;box-shadow:none!important;font-family:var(--font)!important;font-weight:600!important;color:var(--cc)!important}
 .pg-world .next svg.deco{opacity:.14}
@@ -258,7 +258,6 @@ hr{border:0;height:.5px;background:var(--sep)}
 .pg-world .stop .node{box-shadow:none!important}
 .pg-world .sech,.pg-world .histtop h1{letter-spacing:-.02em}
 .pg-world .sech{font-size:22px!important;font-weight:700!important}
-/* ==/PREMIUM== */
 
 /* ---------- drawn icons in place of emoji ---------- */
 .pg-games .ic,.pg-games .msi,.pg-games .qcr{width:1.15em;height:1.15em;display:inline-block;vertical-align:-.2em;flex:none}
@@ -307,3 +306,4 @@ hr{border:0;height:.5px;background:var(--sep)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pg-games .gi .gico{box-shadow:none}}
 .pg-games .mc.f .msi{width:92%!important;height:92%!important}
 @media (max-width:380px){.pg-games .grow{grid-template-columns:50px minmax(0,1fr) auto}.pg-games .gi{width:50px;height:50px;border-radius:12.5px}.pg-games .grow+.grow::before{left:76px}.pg-games .gr.new,.pg-games .gr.go{padding:6px 11px!important;font-size:13px}}
+/* ==/PREMIUM== */
