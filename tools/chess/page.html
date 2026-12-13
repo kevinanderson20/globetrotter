@@ -219,6 +219,20 @@ h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:
 .vh{margin:0;font-family:var(--f-display)}
 .seg3.two{grid-template-columns:1fr 1fr}
 .next.daily{padding-top:16px;padding-bottom:16px}.next.daily h2{font-size:22px}.next.daily p{margin-bottom:10px}
+.panel.demoing>*:not(.demo){display:none}
+.demo{display:grid;gap:10px;max-width:560px;margin:0 auto;animation:dIn .2s ease-out}
+@keyframes dIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.dtop{display:flex;justify-content:space-between;align-items:center}.dtop .eyebrow{margin:0}
+.dmoves{display:flex;flex-wrap:wrap;gap:6px}
+.dm{border:0;border-radius:10px;padding:6px 10px;font:700 15px var(--f-body);font-variant-numeric:tabular-nums;background:var(--surface-2);color:var(--ink);box-shadow:inset 0 -3px 0 var(--k,transparent)}
+.dm.bad{--k:var(--bad)}.dm.me{--k:var(--good)}.dm.them{--k:#3b82c4}
+.dm.on{background:var(--ink);color:var(--surface)}
+.dcap{margin:0;font-size:17px;line-height:1.4;font-weight:600;min-height:3em;text-wrap:pretty}
+.dctl{display:grid;grid-template-columns:56px 1fr 56px;gap:8px}
+.dctl button{height:48px;border:0;border-radius:14px;background:var(--surface-2);color:var(--ink);display:grid;place-items:center;font:700 16px var(--f-body)}
+.dctl button:active{transform:scale(.97)}
+.dbtns{margin-top:8px;flex-wrap:wrap}
+.btn.show{display:inline-flex;align-items:center;gap:6px}
 .stars{display:flex;justify-content:center;gap:6px;font-size:36px;line-height:1}
 .stars i{font-style:normal;color:var(--line)}
 .stars i.on{color:var(--sun)}

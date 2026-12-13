@@ -98,12 +98,71 @@ function whyBest(fen,u,badSq){ const c=new Chess(fen); let m; try{ m=c.move(mv(u
   let t=`${fmtSan(m,fen)}`; if(m.captured) t+=`, taking the ${PN[m.captured]}`; if(c.isCheckmate()) t+=", checkmate"; else if(c.inCheck()) t+=" with check";
   if(badSq&&m.from===badSq&&!m.captured) t+=`, which saves the ${PN[new Chess(fen).get(badSq).type]}`; return t; }
 
+/* ================= show me: play a line out on the board =================
+   After an explanation like "it loses your queen", this replays your move and the punishment move by move,
+   or the better line. While it plays, the rest of the panel is hidden; closing it puts the board back. */
+let DEMO=null;
+// how far to play: to checkmate, or to the point where the material swing peaks
+function cutLen(fen,pv,pov,mode){ const c=new Chess(fen); let net=0, best=0, at=-1;
+  for(let i=0;i<Math.min(pv.length,10);i++){ let m; try{ m=c.move(mv(pv[i])); }catch(e){ return Math.max(1,i); }
+    if(c.isCheckmate()) return i+1;
+    if(m.captured) net+=(m.color===pov?1:-1)*VAL[m.captured]; if(m.promotion) net+=(m.color===pov?1:-1)*8;
+    if(mode==="lose"?net<best:net>best){ best=net; at=i; } }
+  return at>=0&&Math.abs(best)>=1?at+1:Math.min(pv.length,4); }
+function stopDemo(){ const d=DEMO; if(!d) return; DEMO=null; clearTimeout(d.timer); d.box.remove(); panel.classList.remove("demoing"); onMove=d.saved.onMove; onSelect=d.saved.onSelect; if(SES===d.ses) d.restore&&d.restore(); }
+function demo({fen,moves,orient,pov,title,restore,firstBad}){ stopDemo(); const c=new Chess(fen), steps=[{fen}];
+  for(const u of moves){ const f=c.fen(); let m; try{ m=c.move(mv(u)); }catch(e){ break; } steps.push({fen:c.fen(),m,u,san:fmtSan(m,f),mate:c.isCheckmate(),check:c.inCheck()}); }
+  if(steps.length<2) return;
+  const box=document.createElement("div"); box.className="demo";
+  box.innerHTML=`<div class="dtop"><span class="eyebrow">${esc(title)}</span><button class="btn ghost small" data-d="x">Done</button></div>
+    <div class="dmoves">${steps.slice(1).map((st,i)=>`<button class="dm ${i===0&&firstBad?"bad":st.m.color===pov?"me":"them"}" data-d="${i+1}">${esc(st.san)}</button>`).join("")}</div>
+    <p class="dcap" id="dcap"></p>
+    <div class="dctl"><button data-d="prev" aria-label="Back one move"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button data-d="again" class="wide">Replay</button>
+      <button data-d="next" aria-label="Forward one move"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`;
+  const d=DEMO={i:0,steps,box,restore,ses:SES,saved:{onMove,onSelect},timer:null}; onMove=null; onSelect=null;
+  panel.classList.add("demoing"); panel.prepend(box); $('promo').hidden=true;
+  const who=m=>m.color===pov?"You":sideName(m.color);
+  const cap=i=>{ if(!i) return "Starting position. Watch what happens."; const st=steps[i], m=st.m, mine=m.color===pov;
+    let t=`${who(m)}${i===1&&firstBad?" play":mine?" play":" plays"} ${st.san}`;
+    if(m.captured) t+=mine?`, taking the ${PN[m.captured]}`:`, taking your ${PN[m.captured]}`;
+    if(m.promotion) t+=`, making a ${PN[m.promotion]}`;
+    if(st.mate) t+=mine?". Checkmate!":". Checkmate.";
+    else if(st.check) t+=mine?", check.":". Check on your king.";
+    else t+=".";
+    if(i===1&&firstBad) t+=" This is the mistake.";
+    if(i===steps.length-1&&!st.mate){ const o=material(steps[0].fen,st.fen,pov); if(o) t+=` ${o}`; }
+    return t; };
+  const draw=i=>{ if(DEMO!==d) return; d.i=i; const st=steps[i], ch=new Chess(st.fen);
+    show(ch,{orient,last:st.m?[st.m.from,st.m.to]:undefined,shapes:st.m?[A(st.u,i===1&&firstBad?"red":st.m.color===pov?"green":"blue")]:[]});
+    $('dcap').textContent=cap(i); box.querySelectorAll(".dm").forEach(b=>b.classList.toggle("on",+b.dataset.d===i)); click(st.m&&st.m.captured?"cap":"move"); };
+  const play=from=>{ clearTimeout(d.timer); draw(from); const tick=i=>{ d.timer=setTimeout(()=>{ if(DEMO!==d||SES!==d.ses) return; draw(i); if(i<steps.length-1) tick(i+1); },i===1?700:1100); }; if(from<steps.length-1) tick(from+1); };
+  box.onclick=e=>{ const b=e.target.closest("[data-d]"); if(!b) return; const k=b.dataset.d; clearTimeout(d.timer);
+    if(k==="x") return stopDemo(); if(k==="again") return play(0);
+    if(k==="prev") return draw(Math.max(0,d.i-1)); if(k==="next") return draw(Math.min(steps.length-1,d.i+1)); draw(+k); };
+  play(0); scrollTo({top:0,behavior:"smooth"}); }
+// net material change for pov between two positions, in words
+function material(f0,f1,pov){ const val=f=>{ let t=0; for(const row of new Chess(f).board()) for(const p of row) if(p&&p.type!=="k") t+=(p.color===pov?1:-1)*VAL[p.type]; return t; };
+  const n=val(f1)-val(f0); if(n<=-1) return `You're down ${-n} point${n===-1?"":"s"} of material.`; if(n>=1) return `You're up ${n} point${n===1?"":"s"} of material.`; return ""; }
+/* buttons under an explanation. bad: your move and the punishment; better: the line you should have played */
+function demoButtons(el,{fen,played,pv,best,bestPv,pov,orient,restore}){ if(!el) return; const row=document.createElement("div"); row.className="row2 dbtns";
+  const mk=(label,fnc)=>{ const b=document.createElement("button"); b.className="btn ghost small show"; b.innerHTML=`<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg> ${label}`; b.onclick=fnc; row.appendChild(b); };
+  if(played) mk("Show me what happens",async()=>{ let line=pv; const c=new Chess(fen); c.move(mv(played)); const after=c.fen();
+      if(!line||line.length<4){ const r=await run(after,{movetime:700}); if(r.lines[0]&&r.lines[0].pv.length>(line||[]).length) line=r.lines[0].pv; }
+      line=line||[];
+      demo({fen,moves:[played,...line.slice(0,cutLen(after,line,pov,"lose"))],orient,pov,title:"What happens",restore,firstBad:true}); });
+  if(best) mk("Show the better move",async()=>{ let line=bestPv&&bestPv.length?bestPv:null; if(!line){ const r=await run(fen,{movetime:500}); line=r.lines[0]?r.lines[0].pv:[best]; }
+      if(line[0].slice(0,4)!==best.slice(0,4)) line=[best];
+      if(line.length<4){ const c=new Chess(fen); c.move(mv(best)); const r=await run(c.fen(),{movetime:700}); if(r.lines[0]) line=[best,...r.lines[0].pv]; }
+      demo({fen,moves:line.slice(0,Math.max(1,cutLen(fen,line,pov,"gain"))),orient,pov,title:"The better move",restore}); });
+  el.appendChild(row); }
+
 /* ================= lessons ================= */
 let SES=null;
 const lessonDone=id=>S.done[id]||0;
 const nextLesson=()=>LESSONS.find(l=>!S.done[l.id])||null;
 function openPlay(){ document.body.classList.add("playing"); play.hidden=false; scrollTo(0,0); initBoard(); requestAnimationFrame(()=>CG.redrawAll()); }
-function closePlay(){ engineStop(); onMove=null; onSelect=null; if(SES&&SES.timer) clearInterval(SES.timer); SES=null; if(CG&&CG.state&&!CG.state.coordinates){ CG.set({coordinates:true}); CG.redrawAll(); } play.hidden=true; document.body.classList.remove("playing"); $('promo').hidden=true; home(); }
+function closePlay(){ if(DEMO){ DEMO.restore=null; stopDemo(); } engineStop(); onMove=null; onSelect=null; if(SES&&SES.timer) clearInterval(SES.timer); SES=null; if(CG&&CG.state&&!CG.state.coordinates){ CG.set({coordinates:true}); CG.redrawAll(); } play.hidden=true; document.body.classList.remove("playing"); $('promo').hidden=true; home(); }
 $('pclose').onclick=()=>{ if(SES&&SES.kind==="game") saveGame(); closePlay(); };
 function setProgress(i,n){ $('pfill').style.width=`${Math.round(i/n*100)}%`; }
 function startLesson(L){ const items=[...(L.intro||[]).map(x=>({t:"intro",x})),...L.drills.map(d=>({t:"drill",d}))];
@@ -149,7 +208,8 @@ function drillPuzzle(d){ const s=SES, ch=new Chess(d.fen); s.ch=ch; let k=0; con
     s.tries++; snd("no"); const fen=ch.fen(), c2=new Chess(fen); let m; try{ m=c2.move(mv(u)); }catch(e){ show(ch,{orient:orientOf(d.fen),you}); return; }
     fb(`<b>Not quite.</b> <span id="whyx">Let me see why…</span>`,"bad"); show(ch,{orient:orientOf(d.fen),you});
     if(s.tries>=2) arrows([Circ(st.m.slice(0,2),"yellow")]);
-    const r=await run(c2.fen(),{movetime:350}); if(SES!==s) return; const w=$('whyx'); if(w) w.textContent=whyBad(c2.fen(),r,ch.turn())||"There's something stronger.";
+    const r=await run(c2.fen(),{movetime:350}); if(SES!==s) return; const w=$('whyx'); if(w){ w.textContent=whyBad(c2.fen(),r,ch.turn())||"There's something stronger.";
+      if(r.lines[0]) demoButtons($('fb'),{fen,played:u,pv:r.lines[0].pv,pov:ch.turn(),orient:orientOf(d.fen),restore:()=>{ show(ch,{orient:orientOf(d.fen),you}); if(s.tries>=2) arrows([Circ(d.steps[k].m.slice(0,2),"yellow")]); }}); }
     if(s.tries>=2&&$('fb')) $('fb').insertAdjacentHTML("beforeend",`<p class="muted">Hint: ${esc(d.hint||"the highlighted piece")}</p>`); }; }
 // an opening line: your side's moves are the quiz, the other side plays itself with a note
 function drillLine(d){ const s=SES, ch=new Chess(), side=d.side, orient=side==="w"?"white":"black", you=orient; s.ch=ch; let i=0;
@@ -171,7 +231,8 @@ function drillLine(d){ const s=SES, ch=new Chess(), side=d.side, orient=side==="
     const va=ra.lines[0]?ra.lines[0].v:0, vb=rb.lines[0]?rb.lines[0].v:0, loss=wc(vb,side)-wc(va,side);
     if(loss<.08){ fb(`<b>${esc(m2.san)} is playable.</b> The main line is <b>${esc(mb.san)}</b>: ${esc((d.notes||{})[want]||"")}`,"tip"); snd("ok");
       await sleep(400); const m=apply(ch,want,{anim:false}); show(ch,{orient,last:[m.from,m.to]}); arrows([A(want,"green")]); i++; await sleep(1400); return step(); }
-    s.tries++; s.miss++; snd("no"); fb(`<b>Not the best here.</b> ${esc(whyBad(c2.fen(),ra,side))}`,"bad"); if(s.tries>=2) arrows([Circ(want.slice(0,2),"yellow")]); };
+    s.tries++; s.miss++; snd("no"); fb(`<b>Not the best here.</b> ${esc(whyBad(c2.fen(),ra,side))}`,"bad"); if(s.tries>=2) arrows([Circ(want.slice(0,2),"yellow")]);
+    if(ra.lines[0]) demoButtons($('fb'),{fen:f,played:u,pv:ra.lines[0].pv,best:want,bestPv:rb.lines[0]&&rb.lines[0].pv[0]?[want,...rb.lines[0].pv]:[want],pov:side,orient,restore:()=>{ show(ch,{orient,you}); if(s.tries>=2) arrows([Circ(want.slice(0,2),"yellow")]); }}); };
   step(); }
 // strategy: tap a square
 function drillTap(d){ const s=SES, ch=new Chess(d.fen); s.ch=ch; show(ch,{orient:orientOf(d.fen)});
@@ -255,10 +316,12 @@ async function userMove(u){ const s=SES; if(s.busy) return; s.busy=true; const f
         status("Coach"); arrows([A(u,"red"),A(b.m,"green")]); snd("no");
         $('coach').hidden=false; $('coach').className="coachbox "+(g[0]>=.3?"bl":"mi");
         $('coach').innerHTML=`<b>${g[1]}.</b> ${esc(why)} <span class="better">Better was ${esc(best)}.</span><div class="row2"><button class="btn go small" id="cback">Take it back</button><button class="btn ghost small" id="ckeep">Keep playing</button></div>`;
+        demoButtons($('coach').querySelector('.row2').parentNode,{fen:f,played:u,pv:a.pv,best:b.m,bestPv:b.pv,pov:s.you,orient:s.orient,restore:()=>{ refresh(); arrows([A(u,"red"),A(b.m,"green")]); }});
+        $('coach').appendChild($('coach').querySelector('.row2:not(.dbtns)'));
         $('cback').onclick=()=>{ s.ch.undo(); delete s.marks[ply]; $('coach').hidden=true; saveGame(); s.busy=false; turn(); };
         const kinds=classifyMistake(f,b.pv,s.ch.fen(),a.pv); if(kinds.length) $('coach').querySelector('.row2').insertAdjacentHTML("beforebegin",`<div class="tchips">${kinds.filter(t=>THN[t]).map(t=>`<span class="tchip">${esc(THN[t].n)}</span>`).join("")}</div>`);
         const logged=()=>{ if(!s.logged) s.logged={}; if(!s.logged[ply]){ s.logged[ply]=1; recordTheme(kinds,false,"game"); } }; logged();
-        $('ckeep').onclick=()=>{ $('coach').hidden=true; addDeck(f,b.m,u,why); turn(); }; return; }
+        $('ckeep').onclick=()=>{ $('coach').hidden=true; addDeck(f,b.m,u,why,a.pv,b.pv); turn(); }; return; }
       if(!g&&b.m===u.slice(0,4)&&Math.abs(b.v)<3000){ const o=outcome(f,b.pv,s.you); if(o.net>=2||(b.mate!=null)) { $('coach').hidden=false; $('coach').className="coachbox gd"; $('coach').innerHTML=`<b>Best move!</b> ${esc(whyBest(f,b.m))}.`; } } } }
   turn(); }
 async function gameHint(){ const s=SES; if(s.busy||s.ch.turn()!==s.you) return; status("Looking…"); const r=s.pre&&s.pre.fen===s.ch.fen()?await s.pre.p:await run(s.ch.fen(),{movetime:700}); if(SES!==s||!r.lines[0]) return;
@@ -282,12 +345,14 @@ async function review(pgn,you){ const ch=new Chess(); ch.loadPgn(pgn); const h=c
   const marks={}, bad=[];
   h.forEach((m,i)=>{ if(m.color!==you) return; const b=ev[i], a=ev[i+1]; if(!b||!a) return; const loss=wc(b.v,you)-wc(a.v,you), g=grade(loss); if(g&&b.m&&b.m!==m.from+m.to+(m.promotion||"")){ marks[i]=g[2]; bad.push({i,g,m,b,a,fen:fens[i],after:fens[i+1]}); } });
   const cnt=k=>bad.filter(x=>x.g[1]===k).length;
-  for(const x of bad) if(x.g[0]>=.2){ const why=whyBad(x.after,{lines:[x.a]},you); addDeck(x.fen,x.b.m,x.m.from+x.m.to+(x.m.promotion||""),why); x.kinds=classifyMistake(x.fen,x.b.pv,x.after,x.a.pv); }
+  for(const x of bad) if(x.g[0]>=.2){ const why=whyBad(x.after,{lines:[x.a]},you); addDeck(x.fen,x.b.m,x.m.from+x.m.to+(x.m.promotion||""),why,x.a.pv,x.b.pv); x.kinds=classifyMistake(x.fen,x.b.pv,x.after,x.a.pv); }
   if(!S.reviewed) S.reviewed={}; const gid=gidOf(pgn); if(!S.reviewed[gid]){ S.reviewed[gid]=1; const ks=Object.keys(S.reviewed); if(ks.length>40) delete S.reviewed[ks[0]]; bad.forEach(x=>x.kinds&&recordTheme(x.kinds,false,"game")); }
   save();
   const go=k=>{ const x=bad[k]; const cc=new Chess(x.fen); show(cc,{orient:s.orient,shapes:[A(x.m.from+x.m.to,"red"),A(x.b.m,"green")]});
     const o=outcome(x.after,x.a.pv,you); $('rvd').innerHTML=`<p><b>Move ${Math.floor(x.i/2)+1}: ${esc(x.m.san)} was ${x.g[1]==="Inaccuracy"?"an":"a"} ${x.g[1].toLowerCase()}.</b> ${esc(whyBad(x.after,{lines:[x.a]},you))}</p><p class="better">Better was ${esc(whyBest(x.fen,x.b.m,o.sq))}.</p>${x.kinds&&x.kinds.length?`<div class="tchips">${x.kinds.filter(t=>THN[t]).map(t=>`<span class="tchip">${esc(THN[t].n)}</span>`).join("")}</div>`:""}
       <button class="btn ghost small" id="rtry">Try to find it</button>`;
+    demoButtons($('rvd'),{fen:x.fen,played:x.m.from+x.m.to+(x.m.promotion||""),pv:x.a.pv,best:x.b.m,bestPv:x.b.pv,pov:you,orient:s.orient,restore:()=>show(cc,{orient:s.orient,shapes:[A(x.m.from+x.m.to,"red"),A(x.b.m,"green")]})});
+    $('rvd').insertBefore($('rvd').querySelector('.dbtns'),$('rtry'));
     $('rtry').onclick=()=>{ show(cc,{orient:s.orient,you:s.orient}); $('rvd').innerHTML=`<p>Find the better move for ${sideName(you)}.</p><div class="fb" id="fb"></div>`; s.ch=cc;
       onMove=async u=>{ const c3=new Chess(x.fen); let mm; try{ mm=c3.move(mv(u)); }catch(e){ return show(cc,{orient:s.orient,you:s.orient}); }
         const ok=u.slice(0,4)===x.b.m.slice(0,4)||await(async()=>{ const r=await run(c3.fen(),{movetime:300}); return r.lines[0]&&wc(x.b.v,you)-wc(r.lines[0].v,you)<.05; })();
@@ -302,7 +367,7 @@ async function review(pgn,you){ const ch=new Chess(); ch.loadPgn(pgn); const h=c
   if(bad.length) panel.querySelector(".rvi").click(); else show(new Chess(fens[fens.length-1]),{orient:s.orient});
   $('rdone').onclick=closePlay; }
 const gidOf=pgn=>pgn.length+":"+pgn.slice(-40);
-function addDeck(fen,best,played,why){ if(S.deck.some(x=>x.fen===fen)) return; S.deck.unshift({fen,best,played,why,at:Date.now()}); S.deck=S.deck.slice(0,60); save(); }
+function addDeck(fen,best,played,why,pv,bestPv){ if(S.deck.some(x=>x.fen===fen)) return; S.deck.unshift({fen,best,played,why,pv:(pv||[]).slice(0,10),bestPv:(bestPv||[]).slice(0,10),at:Date.now()}); S.deck=S.deck.slice(0,60); save(); }
 // learn from your games: your own mistakes, as puzzles
 function startDeck(){ if(!S.deck.length) return; const items=S.deck.slice(0,10); SES={kind:"deck",items,i:0,right:0}; openPlay(); deckStep(); }
 function deckStep(){ const s=SES; setProgress(s.i,s.items.length); if(s.i>=s.items.length){ practiced(); save(); snd("done");
@@ -310,11 +375,12 @@ function deckStep(){ const s=SES; setProgress(s.i,s.items.length); if(s.i>=s.ite
   const x=s.items[s.i], ch=new Chess(x.fen), you=ch.turn(), orient=you==="w"?"white":"black"; s.ch=ch; let tries=0; show(ch,{orient,you:orient});
   panel.innerHTML=`<div class="card2"><p class="eyebrow">From your game · ${sideName(you)} to play</p><p class="idea">In the game you played ${esc(new Chess(x.fen).move(mv(x.played)).san)}. Find the better move.</p><div class="fb" id="fb"></div><div class="row2" id="act"><button class="btn ghost small" id="showme">Show me</button><button class="btn ghost small" id="skip">Skip</button></div></div>`;
   const fin=ok=>{ onMove=null; if(ok){ s.right++; S.deck=S.deck.filter(y=>y!==x); } save(); $('act').innerHTML=`<button class="btn go wide" id="nx">Next</button>`; $('nx').onclick=()=>{ s.i++; deckStep(); }; };
-  $('showme').onclick=()=>{ arrows([A(x.best)]); fb(`${esc(whyBest(x.fen,x.best))}. ${esc(x.why||"")}`,"tip"); fin(false); };
+  const deckDemo=()=>demoButtons($('fb'),{fen:x.fen,played:x.played,pv:x.pv,best:x.best,bestPv:x.bestPv,pov:you,orient,restore:()=>{ show(onMove?ch:new Chess(x.fen),{orient,you:onMove?orient:null}); }});
+  $('showme').onclick=()=>{ arrows([A(x.best)]); fb(`${esc(whyBest(x.fen,x.best))}. ${esc(x.why||"")}`,"tip"); fin(false); deckDemo(); };
   $('skip').onclick=()=>{ s.i++; deckStep(); };
   onMove=async u=>{ const c3=new Chess(x.fen); let mm; try{ mm=c3.move(mv(u)); }catch(e){ return show(ch,{orient,you:orient}); }
     let ok=u.slice(0,4)===x.best.slice(0,4); if(!ok){ fb("Checking…",""); const [rb,ra]=await Promise.all([run(x.fen,{movetime:400}),run(c3.fen(),{movetime:300})]); if(SES!==s) return; ok=rb.lines[0]&&ra.lines[0]&&wc(rb.lines[0].v,you)-wc(ra.lines[0].v,you)<.05; }
-    if(ok){ snd("ok"); show(c3,{orient,last:[mm.from,mm.to]}); fb(`<b>Yes!</b> ${esc(mm.san)} is the move.${x.why?` <span class="muted">Your move in the game: ${esc(x.why)}</span>`:""}`,"good"); fin(true); }
+    if(ok){ snd("ok"); show(c3,{orient,last:[mm.from,mm.to]}); fb(`<b>Yes!</b> ${esc(mm.san)} is the move.${x.why?` <span class="muted">Your move in the game: ${esc(x.why)}</span>`:""}`,"good"); fin(true); deckDemo(); }
     else { tries++; snd("no"); show(ch,{orient,you:orient}); fb(tries>=2?"Not that one. Look for checks, captures and threats first.":"Not that one. Try again.","bad"); if(tries>=2) arrows([Circ(x.best.slice(0,2),"yellow")]); } }; }
 
 /*TRAIN*/

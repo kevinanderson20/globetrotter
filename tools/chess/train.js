@@ -59,7 +59,8 @@ function solve(p,o){ const s=SES, ch=new Chess(p.prev); s.ch=ch; s.autoQueen=fal
     snd("no"); failOnce();
     if(o.onWrong) return o.onWrong(u,exp,ch,orient);
     show(ch,{orient,you:orient}); fb(`<b>Not quite.</b> <span id="whyx">Let me see why…</span>`,"bad");
-    const r=await run(c2.fen(),{movetime:300}); if(SES!==s||done) return; const w=$('whyx'); if(w) w.textContent=whyBad(c2.fen(),r,me)||"There's something stronger. Try again."; }; }
+    const f0=ch.fen(); const r=await run(c2.fen(),{movetime:300}); if(SES!==s||done) return; const w=$('whyx'); if(w){ w.textContent=whyBad(c2.fen(),r,me)||"There's something stronger. Try again.";
+      if(r.lines[0]) demoButtons($('fb'),{fen:f0,played:u,pv:r.lines[0].pv,pov:me,orient,restore:()=>{ if(!done) show(ch,{orient,you:orient}); }}); } }; }
 
 /* ---------- endless rated puzzles, themes, weak spots, daily ---------- */
 async function startPuzzles(mode,themes){ openPlay(); panel.innerHTML=`<div class="card2"><p class="idea">Loading puzzles…</p></div>`; $('pcount').textContent="";
