@@ -60,7 +60,7 @@ function solve(p,o){ const s=SES, ch=new Chess(p.prev); s.ch=ch; s.autoQueen=fal
     if(o.onWrong) return o.onWrong(u,exp,ch,orient);
     show(ch,{orient,you:orient}); fb(`<b>Not quite.</b> <span id="whyx">Let me see why…</span>`,"bad");
     const f0=ch.fen(); const r=await run(c2.fen(),{movetime:300}); if(SES!==s||done) return; const w=$('whyx'); if(w){ w.textContent=whyBad(c2.fen(),r,me)||"There's something stronger. Try again.";
-      if(r.lines[0]) demoButtons($('fb'),{fen:f0,played:u,pv:r.lines[0].pv,pov:me,orient,restore:()=>{ if(!done) show(ch,{orient,you:orient}); }}); } }; }
+      if(r.lines[0]) demoButtons($('fb'),{fen:f0,played:u,pv:r.lines[0].pv,right:p.line.slice(k),pov:me,orient,restore:()=>{ if(!done) show(ch,{orient,you:orient}); }}); } }; }
 
 function whyButton(p,orient,me,endFen){ demoButtons($('fb'),{why:{fen:p.prev,moves:p.line,orient,pov:me,title:"Why it works",firstNote:"That's their mistake. Now watch why your answer wins.",
   startNote:`${sideName(me==="w"?"b":"w")} is about to move.`,restore:()=>show(new Chess(endFen),{orient})}}); }
