@@ -110,12 +110,12 @@ function cutLen(fen,pv,pov,mode){ const c=new Chess(fen); let net=0, best=0, at=
     if(mode==="lose"?net<best:net>best){ best=net; at=i; } }
   return at>=0&&Math.abs(best)>=1?at+1:Math.min(pv.length,4); }
 function stopDemo(){ const d=DEMO; if(!d) return; DEMO=null; clearTimeout(d.timer); d.box.remove(); panel.classList.remove("demoing"); onMove=d.saved.onMove; onSelect=d.saved.onSelect; if(SES===d.ses) d.restore&&d.restore(); }
-function demo({fen,moves,orient,pov,title,restore,firstBad}){ stopDemo(); const c=new Chess(fen), steps=[{fen}];
-  for(const u of moves){ const f=c.fen(); let m; try{ m=c.move(mv(u)); }catch(e){ break; } steps.push({fen:c.fen(),m,u,san:fmtSan(m,f),mate:c.isCheckmate(),check:c.inCheck()}); }
+function demo({fen,moves,orient,pov,title,restore,firstBad,firstNote,startNote}){ stopDemo(); const c=new Chess(fen), steps=[{fen}];
+  for(const u of moves){ const f=c.fen(), b4=new Chess(f); let m; try{ m=c.move(mv(u)); }catch(e){ break; } steps.push({fen:c.fen(),m,u,san:fmtSan(m,f),mate:c.isCheckmate(),check:c.inCheck(),ex:explainMove(b4,m,new Chess(c.fen()),pov,{reply:steps.length>1&&steps[steps.length-1].m.color===pov})}); }
   if(steps.length<2) return;
   const box=document.createElement("div"); box.className="demo";
   box.innerHTML=`<div class="dtop"><span class="eyebrow">${esc(title)}</span><button class="btn ghost small" data-d="x">Done</button></div>
-    <div class="dmoves">${steps.slice(1).map((st,i)=>`<button class="dm ${i===0&&firstBad?"bad":st.m.color===pov?"me":"them"}" data-d="${i+1}">${esc(st.san)}</button>`).join("")}</div>
+    <div class="dmoves">${steps.slice(1).map((st,i)=>`<button class="dm ${i===0&&(firstBad||firstNote)?"bad":st.m.color===pov?"me":"them"}" data-d="${i+1}">${esc(st.san)}</button>`).join("")}</div>
     <p class="dcap" id="dcap"></p>
     <div class="dctl"><button data-d="prev" aria-label="Back one move"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button data-d="again" class="wide">Replay</button>
@@ -123,18 +123,15 @@ function demo({fen,moves,orient,pov,title,restore,firstBad}){ stopDemo(); const 
   const d=DEMO={i:0,steps,box,restore,ses:SES,saved:{onMove,onSelect},timer:null}; onMove=null; onSelect=null;
   panel.classList.add("demoing"); panel.prepend(box); $('promo').hidden=true;
   const who=m=>m.color===pov?"You":sideName(m.color);
-  const cap=i=>{ if(!i) return "Starting position. Watch what happens."; const st=steps[i], m=st.m, mine=m.color===pov;
-    let t=`${who(m)}${i===1&&firstBad?" play":mine?" play":" plays"} ${st.san}`;
-    if(m.captured) t+=mine?`, taking the ${PN[m.captured]}`:`, taking your ${PN[m.captured]}`;
-    if(m.promotion) t+=`, making a ${PN[m.promotion]}`;
-    if(st.mate) t+=mine?". Checkmate!":". Checkmate.";
-    else if(st.check) t+=mine?", check.":". Check on your king.";
-    else t+=".";
+  const cap=i=>{ if(!i) return startNote||"Starting position. Watch what happens."; const st=steps[i], m=st.m, mine=m.color===pov;
+    let t=`${who(m)} ${mine?"play":"plays"} ${st.san}`; t+=st.ex.text&&!(i===1&&firstNote)?`: ${st.ex.text}.`:".";
+    if(st.mate&&mine) t=t.replace(/\.$/,"!");
     if(i===1&&firstBad) t+=" This is the mistake.";
+    if(i===1&&firstNote) t+=" "+firstNote;
     if(i===steps.length-1&&!st.mate){ const o=material(steps[0].fen,st.fen,pov); if(o) t+=` ${o}`; }
     return t; };
   const draw=i=>{ if(DEMO!==d) return; d.i=i; const st=steps[i], ch=new Chess(st.fen);
-    show(ch,{orient,last:st.m?[st.m.from,st.m.to]:undefined,shapes:st.m?[A(st.u,i===1&&firstBad?"red":st.m.color===pov?"green":"blue")]:[]});
+    show(ch,{orient,last:st.m?[st.m.from,st.m.to]:undefined,shapes:st.m?[A(st.u,i===1&&(firstBad||firstNote)?"red":st.m.color===pov?"green":"blue"),...st.ex.shapes]:[]});
     $('dcap').textContent=cap(i); box.querySelectorAll(".dm").forEach(b=>b.classList.toggle("on",+b.dataset.d===i)); click(st.m&&st.m.captured?"cap":"move"); };
   const play=from=>{ clearTimeout(d.timer); draw(from); const tick=i=>{ d.timer=setTimeout(()=>{ if(DEMO!==d||SES!==d.ses) return; draw(i); if(i<steps.length-1) tick(i+1); },i===1?700:1100); }; if(from<steps.length-1) tick(from+1); };
   box.onclick=e=>{ const b=e.target.closest("[data-d]"); if(!b) return; const k=b.dataset.d; clearTimeout(d.timer);
@@ -144,13 +141,67 @@ function demo({fen,moves,orient,pov,title,restore,firstBad}){ stopDemo(); const 
 // net material change for pov between two positions, in words
 function material(f0,f1,pov){ const val=f=>{ let t=0; for(const row of new Chess(f).board()) for(const p of row) if(p&&p.type!=="k") t+=(p.color===pov?1:-1)*VAL[p.type]; return t; };
   const n=val(f1)-val(f0); if(n<=-1) return `You're down ${-n} point${n===-1?"":"s"} of material.`; if(n>=1) return `You're up ${n} point${n===1?"":"s"} of material.`; return ""; }
+// why a move matters, in words, plus circles/arrows for what it hits. pov is the side we're explaining for ("you").
+const listAnd=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+function explainMove(before,m,after,pov,o={}){ const me=m.color, them=me==="w"?"b":"w", mine=me===pov, parts=[], shapes=[], pc=m.promotion||m.piece;
+  const own=col=>col===pov?"your":"the", P=(t,col)=>`${own(col)} ${PN[t]}`;
+  if(after.isCheckmate()){ const ks=SQK(after,them); shapes.push(Circ(ks,"red"));
+    const back=(ks[1]==="1"||ks[1]==="8")&&"rq".includes(pc)&&m.to[1]===ks[1], fwd=them==="w"?1:-1, F="abcdefgh", kf=F.indexOf(ks[0]);
+    const wall=[-1,0,1].map(a=>F[kf+a]?F[kf+a]+(+ks[1]+fwd):null).filter(q=>{ const x=q&&after.get(q); return x&&x.color===them; }).length;
+    if(back&&wall>=2) return {text:"checkmate on the back rank. The king is trapped behind its own pawns",shapes};
+    if(pc==="n"&&TH.attacksFrom(after,ks).length&&[...new Set(TH.attacksFrom(after,ks))].every(q=>{ const x=after.get(q); return x&&x.color===them; })) return {text:"smothered mate. The king is boxed in by its own pieces",shapes};
+    return {text:mine?"checkmate. The king is attacked and has no way out":"checkmate",shapes}; }
+  const kSq=SQK(after,them), checkers=after.inCheck()?TH.attackers(after,kSq,me):[];
+  const takers=[...new Set(after.moves({verbose:true}).filter(x=>x.to===m.to).map(x=>x.from))], sac=mine&&pc!=="p"&&takers.length&&(!TH.attackers(after,m.to,me).length||takers.some(q=>VAL[after.get(q).type]<VAL[pc]))&&VAL[m.captured||"p"]<VAL[pc]-1;
+  // what's threatened before this move (for the defender's moves)
+  const threatened=(c,col)=>TH.attackers?[...new Set(c.board().flat().filter(x=>x&&x.color===col&&x.type!=="k").map(x=>x.square).filter(q=>{ const a=TH.attackers(c,q,col==="w"?"b":"w"); if(!a.length) return false; return !TH.attackers(c,q,col).length||a.some(f=>VAL[c.get(f).type]<VAL[c.get(q).type]); }))]:[];
+  if(!mine&&o.reply){ if(before.inCheck()){ const left=threatened(after,me).filter(q=>q!==m.to); parts.push(`gets out of check${left.length?`, but ${P(after.get(left[0]).type,me)} is still under attack`:""}`); }
+    else { const was=threatened(before,me); if(was.length>=2&&!m.captured){ const left=threatened(after,me); parts.push(left.length?`can't save everything: ${P(after.get(left[0]).type,me)} is still hanging`:"saves the piece"); }
+      else if(was.includes(m.from)&&!m.captured) parts.push(`moves ${P(m.piece,me)} out of danger`); } }
+  if(m.captured&&!(m.captured==="p"&&(after.inCheck()||m.promotion))){ const defended=TH.attackers(before,m.to,them).length>0;
+    if(!defended) parts.push(`takes ${P(m.captured,them)} for free`);
+    else if(VAL[m.captured]>VAL[m.piece]) parts.push(`takes ${P(m.captured,them)} with a ${PN[m.piece]}, a winning trade`);
+    else parts.push(`takes ${P(m.captured,them)}`); }
+  if(m.promotion) parts.push(`makes a new ${PN[m.promotion]}`);
+  if(checkers.length>=2){ parts.push("double check, so only the king can move"); checkers.forEach(q=>shapes.push(A(q+kSq,"red"))); }
+  else if(checkers.length){ const disc=!checkers.includes(m.to); parts.push(disc?`discovered check from the ${PN[after.get(checkers[0]).type]}`:"check"); shapes.push(A(checkers[0]+kSq,"red"));
+    const outs=after.moves(); if(outs.length===1) parts.push("and there's only one way out"); }
+  // the moved piece's new targets: a fork, or a threat
+  const hits=TH.attacksFrom(after,m.to).filter(q=>{ const x=after.get(q); return x&&x.color===them&&x.type!=="k"&&x.type!=="p"&&(VAL[x.type]>VAL[pc]||!TH.attackers(after,q,them).length); });
+  const kingHit=checkers.includes(m.to), forkK=!sac&&kingHit&&hits.length>=1&&checkers.length===1;
+  if(forkK){ for(const x of ["check","and there's only one way out"]){ const i=parts.indexOf(x); if(i>=0) parts.splice(i,1); } }
+  if(sac){ parts.push(`a sacrifice: ${PN[pc]==="queen"?"the queen":"the "+PN[pc]} can be taken, but taking it costs them`); shapes.push(...takers.map(q=>Circ(q,"yellow"))); }
+  else if(hits.length+(kingHit?1:0)>=2){ parts.push(`${forkK?"check and ":""}it's a fork: the ${PN[pc]} attacks ${listAnd([...(kingHit?["the king"]:[]),...hits.map(q=>P(after.get(q).type,them).replace(/^your /,"your ").replace(/^the /,"the "))])} at once`); hits.forEach(q=>shapes.push(Circ(q,"red"))); }
+  else if(!sac&&hits.length===1&&!kingHit&&(mine||o.reply)){ const pin=pinnedBy(after,hits[0],them,me);
+    parts.push(`attacks ${P(after.get(hits[0]).type,them)}${pin?`, which is pinned to the king and can't move away`:""}`); shapes.push(Circ(hits[0],"red")); if(pin) shapes.push(A(pin+SQK(after,them),"paleBlue")); }
+  // discovered attacks on big pieces
+  for(const row of after.board()) for(const x of row){ if(!x||x.color!==me||!"qrb".includes(x.type)||x.square===m.to) continue;
+    const was=TH.attacksFrom(before,x.square), now=TH.attacksFrom(after,x.square);
+    for(const q of now) if(!was.includes(q)){ const t=after.get(q); if(t&&t.color===them&&t.type!=="k"&&(VAL[t.type]>=5||!TH.attackers(after,q,them).length)){ parts.push(`and opens the ${PN[x.type]}'s line onto ${P(t.type,them)}`); shapes.push(A(x.square+q,"red")); } } }
+  // pins made by the moved piece
+  if("qrb".includes(m.piece)){ const F="abcdefgh", f0=F.indexOf(m.to[0]), r0=+m.to[1]-1, dirs=[];
+    if(m.piece!=="b") dirs.push([1,0],[-1,0],[0,1],[0,-1]); if(m.piece!=="r") dirs.push([1,1],[1,-1],[-1,1],[-1,-1]);
+    for(const [df,dr] of dirs){ let a=null; for(let k=1;k<8;k++){ const f=f0+df*k, rr=r0+dr*k; if(f<0||f>7||rr<0||rr>7) break; const q=F[f]+(rr+1), x=after.get(q); if(!x) continue;
+        if(!a){ if(x.color!==them||x.type==="k") break; a={q,x}; continue; }
+        const slides=(df===0||dr===0)?"rq":"bq";
+        if(x.color===them&&(x.type==="k"||VAL[x.type]>VAL[a.x.type])&&!slides.includes(a.x.type)&&a.x.type!=="p"){ parts.push(`pins ${P(a.x.type,them)} to ${x.type==="k"?"the king":P(x.type,them)}`); shapes.push(Circ(a.q,"red")); }
+        break; } } }
+  // a quiet move: does it threaten mate?
+  if(!after.inCheck()&&!m.captured&&!parts.length){ const f=after.fen().split(" "); f[1]=me; f[3]="-"; let t=null; try{ const c=new Chess(f.join(" ")); for(const x of c.moves({verbose:true})){ const c2=new Chess(c.fen()); c2.move(x); if(c2.isCheckmate()){ t=x; break; } } }catch(e){}
+    if(t){ parts.push(`threatens checkmate with ${t.san}`); shapes.push(A(t.from+t.to,"paleRed")); } }
+  const out=parts.filter(Boolean); return {text:(mine?out:out.slice(0,2)).join(", "),shapes}; }
+// if the piece on q (color col) shields its king from an attacker of color by, return that attacker's square
+function pinnedBy(c,q,col,by){ const k=SQK(c,col); if(!k) return null; const f=c.fen(); let c2; try{ c2=new Chess(f); c2.remove(q); }catch(e){ return null; }
+  const now=TH.attackers(c,k,by), then=TH.attackers(c2,k,by); return then.find(x=>!now.includes(x)&&"qrb".includes(c.get(x).type))||null; }
+function SQK(c,col){ for(const row of c.board()) for(const x of row) if(x&&x.type==="k"&&x.color===col) return x.square; return null; }
 /* buttons under an explanation. bad: your move and the punishment; better: the line you should have played */
-function demoButtons(el,{fen,played,pv,best,bestPv,pov,orient,restore}){ if(!el) return; const row=document.createElement("div"); row.className="row2 dbtns";
+function demoButtons(el,{fen,played,pv,best,bestPv,pov,orient,restore,why}){ if(!el) return; const row=document.createElement("div"); row.className="row2 dbtns";
   const mk=(label,fnc)=>{ const b=document.createElement("button"); b.className="btn ghost small show"; b.innerHTML=`<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg> ${label}`; b.onclick=fnc; row.appendChild(b); };
   if(played) mk("Show me what happens",async()=>{ let line=pv; const c=new Chess(fen); c.move(mv(played)); const after=c.fen();
       if(!line||line.length<4){ const r=await run(after,{movetime:700}); if(r.lines[0]&&r.lines[0].pv.length>(line||[]).length) line=r.lines[0].pv; }
       line=line||[];
       demo({fen,moves:[played,...line.slice(0,cutLen(after,line,pov,"lose"))],orient,pov,title:"What happens",restore,firstBad:true}); });
+  if(why) mk("Why it works",()=>demo(why));
   if(best) mk("Show the better move",async()=>{ let line=bestPv&&bestPv.length?bestPv:null; if(!line){ const r=await run(fen,{movetime:500}); line=r.lines[0]?r.lines[0].pv:[best]; }
       if(line[0].slice(0,4)!==best.slice(0,4)) line=[best];
       if(line.length<4){ const c=new Chess(fen); c.move(mv(best)); const r=await run(c.fen(),{movetime:700}); if(r.lines[0]) line=[best,...r.lines[0].pv]; }
@@ -203,7 +254,9 @@ function drillPuzzle(d){ const s=SES, ch=new Chess(d.fen); s.ch=ch; let k=0; con
       fb(`<b>${alt?"That works too!":["Yes!","Exactly.","Right!"][k%3]}</b> ${esc((d.why&&d.why[k])||"")}${alt?` <span class="muted">(The idea we had in mind was ${esc(st.san)}.)</span>`:""}`,"good");
       $('hint').disabled=$('showme').disabled=true;
       if(st.reply&&!alt){ await sleep(900); const r=apply(ch,st.reply); show(ch,{orient:orientOf(d.fen),you,last:[r.from,r.to]}); k++; prompt(); fb(`${sideName(r.color)} replied ${esc(fmtSan(r,fen0))}.`,""); }
-      else { if(s.tries||s.shown) s.miss++; if(LESSON_THEME[s.L.id]) recordTheme([LESSON_THEME[s.L.id]],!(s.tries||s.shown)); onMove=null; $('hint').parentNode.innerHTML=`<button class="btn go wide" id="nx">Continue</button>`; $('nx').onclick=drillNext; }
+      else { if(s.tries||s.shown) s.miss++; if(LESSON_THEME[s.L.id]) recordTheme([LESSON_THEME[s.L.id]],!(s.tries||s.shown)); onMove=null; $('hint').parentNode.innerHTML=`<button class="btn go wide" id="nx">Continue</button>`; $('nx').onclick=drillNext;
+        const sol=[]; d.steps.slice(0,k).forEach(x=>{ sol.push(x.m); if(x.reply) sol.push(x.reply); }); sol.push(u); const endFen=ch.fen();
+        demoButtons($('fb'),{why:{fen:d.fen,moves:sol,orient:orientOf(d.fen),pov:d.fen.split(" ")[1],title:"Why it works",restore:()=>show(new Chess(endFen),{orient:orientOf(d.fen)})}}); }
       return; }
     s.tries++; snd("no"); const fen=ch.fen(), c2=new Chess(fen); let m; try{ m=c2.move(mv(u)); }catch(e){ show(ch,{orient:orientOf(d.fen),you}); return; }
     fb(`<b>Not quite.</b> <span id="whyx">Let me see why…</span>`,"bad"); show(ch,{orient:orientOf(d.fen),you});
@@ -445,5 +498,5 @@ setTimeout(checkUpdate,1500);
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); else saveGame(); });
 // warm the engine up in the background so the first lesson or game doesn't wait for it
 setTimeout(()=>engine().catch(()=>{}),2500);
-window.CHESS={get SES(){ return SES; }, get PZ(){ return PZ; }, loadPZ, TH, run, engine, LESSONS, move:u=>onMove&&onMove(u), tap:k=>onSelect&&onSelect(k)};
+window.CHESS={get SES(){ return SES; }, explainMove, get PZ(){ return PZ; }, loadPZ, TH, run, engine, LESSONS, move:u=>onMove&&onMove(u), tap:k=>onSelect&&onSelect(k)};
 home();

@@ -45,7 +45,7 @@ function solve(p,o){ const s=SES, ch=new Chess(p.prev); s.ch=ch; s.autoQueen=fal
   panel.innerHTML=`<div class="card2"><div class="pzhead">${o.head}</div><p class="idea" id="pq">${sideName(me)} to play. ${o.ask||"Find the best move."}</p><div class="fb" id="fb"></div><div class="row2" id="act">${o.tools===false?"":`<button class="btn ghost small" id="phint">Hint</button><button class="btn ghost small" id="psol">Solution</button>`}</div></div>`;
   show(ch,{orient});
   setTimeout(()=>{ if(SES!==s) return; const m=apply(ch,p.line[0]); show(ch,{orient,you:orient,last:[m.from,m.to]}); busy=false; },o.fast?250:650);
-  const end=ok=>{ done=true; onMove=null; o.onEnd(ok&&!s.cur.failed,p); };
+  const end=ok=>{ done=true; onMove=null; o.onEnd(ok&&!s.cur.failed,p); if(o.whyBtn!==false&&SES===s&&$('fb')) whyButton(p,orient,me,ch.fen()); };
   const playOut=async()=>{ busy=true; onMove=null; while(k<p.line.length){ if(SES!==s) return; const m=apply(ch,p.line[k]); show(ch,{orient,last:[m.from,m.to]}); arrows([A(p.line[k],k%2?"green":"paleBlue")]); k++; await sleep(750); } end(false); };
   if($('phint')) $('phint').onclick=()=>{ if(busy||done) return; s.cur.hinted=true; failOnce(); arrows([Circ(p.line[k].slice(0,2),"yellow")]); fb("Look at the highlighted piece.","tip"); };
   if($('psol')) $('psol').onclick=()=>{ if(busy||done) return; failOnce(); fb("Here's how it goes.","tip"); playOut(); };
@@ -62,6 +62,8 @@ function solve(p,o){ const s=SES, ch=new Chess(p.prev); s.ch=ch; s.autoQueen=fal
     const f0=ch.fen(); const r=await run(c2.fen(),{movetime:300}); if(SES!==s||done) return; const w=$('whyx'); if(w){ w.textContent=whyBad(c2.fen(),r,me)||"There's something stronger. Try again.";
       if(r.lines[0]) demoButtons($('fb'),{fen:f0,played:u,pv:r.lines[0].pv,pov:me,orient,restore:()=>{ if(!done) show(ch,{orient,you:orient}); }}); } }; }
 
+function whyButton(p,orient,me,endFen){ demoButtons($('fb'),{why:{fen:p.prev,moves:p.line,orient,pov:me,title:"Why it works",firstNote:"That's their mistake. Now watch why your answer wins.",
+  startNote:`${sideName(me==="w"?"b":"w")} is about to move.`,restore:()=>show(new Chess(endFen),{orient})}}); }
 /* ---------- endless rated puzzles, themes, weak spots, daily ---------- */
 async function startPuzzles(mode,themes){ openPlay(); panel.innerHTML=`<div class="card2"><p class="idea">Loading puzzles…</p></div>`; $('pcount').textContent="";
   try{ await loadPZ(); }catch(e){ panel.innerHTML=`<div class="card2"><p class="idea">Couldn't load the puzzles. Connect once to download them, then they work offline.</p><button class="btn go wide" id="dn">Back</button></div>`; $('dn').onclick=closePlay; return; }
@@ -92,7 +94,7 @@ async function startRush(kind){ openPlay(); panel.innerHTML=`<div class="card2">
 const rushHead=s=>`<span class="eyebrow">Puzzle Rush · ${s.rk==="timed"?"3 minutes":"Survival"}</span><span class="rush"><b>${s.score}</b><span class="strikes">${[0,1,2].map(i=>`<i class="${i<s.strikes?"hit":""}">✕</i>`).join("")}</span></span>`;
 function rushNext(){ const s=SES; if(!s||s.kind!=="rush"||s.over) return; const target=250+s.score*45+Math.round((Math.random()-.5)*80);
   const p=pickPuzzle(target,{avoid:s.used}); if(!p) return rushOver(); s.used.add(p.id);
-  solve(p,{fast:true,tools:false,head:rushHead(s),
+  solve(p,{fast:true,tools:false,whyBtn:false,head:rushHead(s),
     onEnd:(ok)=>{ if(!ok) return; s.score++; snd("ok"); fb(`<b>+1</b>`,"good"); setTimeout(()=>SES===s&&!s.over&&rushNext(),350); },
     onWrong:(u,exp,ch,orient)=>{ onMove=null; s.strikes++; s.missed.push(p); show(ch,{orient,shapes:[A(exp,"green"),A(u,"red")]}); fb(`<b>Strike ${s.strikes}.</b> The move was the green arrow.`,"bad");
       panel.querySelector(".pzhead").innerHTML=rushHead(s); setTimeout(()=>{ if(SES!==s) return; s.strikes>=3?rushOver():rushNext(); },1400); } }); }
