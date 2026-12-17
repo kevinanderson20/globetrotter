@@ -26,7 +26,7 @@ function classifyMistake(fenBefore,bestPv,fenAfter,refPv){ const out=new Set();
 
 /* ---------- rating ---------- */
 function rate(p,score){ const r=S.pz.r, k=S.pz.n<20?60:S.pz.n<60?32:20, e=1/(1+Math.pow(10,(p.r-r)/400)); const d=Math.round(k*(score-e));
-  S.pz.r=Math.max(100,r+d); S.pz.n++; save(); return d; }
+  S.pz.r=Math.max(100,r+d); S.pz.n++; const h=S.pz.hist||(S.pz.hist=[]), t=today(); if(h.length&&h[h.length-1][0]===t) h[h.length-1][1]=S.pz.r; else h.push([t,S.pz.r]); if(h.length>365) h.shift(); save(); return d; }
 function seen(id){ S.pz.seen.push(id); if(S.pz.seen.length>1500) S.pz.seen=S.pz.seen.slice(-1500); }
 function pickPuzzle(target,{themes,avoid}={}){ const recent=new Set(S.pz.seen.slice(-1200)); avoid=avoid||new Set();
   let pool=PZ.filter(p=>!avoid.has(p.id)&&(!themes||p.t.some(t=>themes.includes(t))));
@@ -45,7 +45,7 @@ function solve(p,o){ const s=SES, ch=new Chess(p.prev); s.ch=ch; s.autoQueen=fal
   panel.innerHTML=`<div class="card2"><div class="pzhead">${o.head}</div><p class="idea" id="pq">${sideName(me)} to play. ${o.ask||"Find the best move."}</p><div class="fb" id="fb"></div><div class="row2" id="act">${o.tools===false?"":`<button class="btn ghost small" id="phint">Hint</button><button class="btn ghost small" id="psol">Solution</button>`}</div></div>`;
   show(ch,{orient});
   setTimeout(()=>{ if(SES!==s) return; const m=apply(ch,p.line[0]); show(ch,{orient,you:orient,last:[m.from,m.to]}); busy=false; },o.fast?250:650);
-  const end=ok=>{ done=true; onMove=null; o.onEnd(ok&&!s.cur.failed,p); if(o.whyBtn!==false&&SES===s&&$('fb')) whyButton(p,orient,me,ch.fen()); };
+  const end=ok=>{ done=true; onMove=null; o.onEnd(ok&&!s.cur.failed,p); if(o.whyBtn!==false&&SES===s&&$('fb')){ whyButton(p,orient,me,ch.fen()); playOutBtn($('fb'),ch.fen(),me); } };
   const playOut=async()=>{ busy=true; onMove=null; while(k<p.line.length){ if(SES!==s) return; const m=apply(ch,p.line[k]); show(ch,{orient,last:[m.from,m.to]}); arrows([A(p.line[k],k%2?"green":"paleBlue")]); k++; await sleep(750); } end(false); };
   if($('phint')) $('phint').onclick=()=>{ if(busy||done) return; s.cur.hinted=true; failOnce(); arrows([Circ(p.line[k].slice(0,2),"yellow")]); fb("Look at the highlighted piece.","tip"); };
   if($('psol')) $('psol').onclick=()=>{ if(busy||done) return; failOnce(); fb("Here's how it goes.","tip"); playOut(); };
@@ -70,12 +70,12 @@ async function startPuzzles(mode,themes){ openPlay(); panel.innerHTML=`<div clas
   SES={kind:"puz",mode,themes,count:0,right:0}; nextPuzzle(); }
 function nextPuzzle(){ const s=SES; if(!s||s.kind!=="puz") return; $('pfill').style.width="0%"; onMove=null; onSelect=null;
   const daily=s.mode==="daily"; const target=s.mode==="weak"?S.pz.r-100:S.pz.r;
-  const p=daily?dailyPuzzle():pickPuzzle(target,{themes:s.themes}); if(!p){ closePlay(); return; }
+  const wl=weakList().slice(0,3).map(w=>w.t), p=daily?dailyPuzzle():pickPuzzle(target,{themes:s.mode==="plan"?(wl.length&&Math.random()<.6?wl:null):s.themes}); if(!p){ closePlay(); return; }
   const before=S.pz.r; let delta=null; const rated=!(daily&&S.pz.daily[today()]);
-  const label=daily?"Daily puzzle":s.mode==="theme"?esc(s.themes.map(t=>THN[t].n).join(" · ")):s.mode==="weak"?"Weak spots":"Puzzles";
+  const label=daily?"Daily puzzle":s.mode==="plan"?"Today's puzzles":s.mode==="theme"?esc(s.themes.map(t=>THN[t].n).join(" · ")):s.mode==="weak"?"Weak spots":"Puzzles";
   solve(p,{head:`<span class="eyebrow">${label}</span><span class="pzr">${rated?`Your rating <b>${S.pz.r}</b>`:"Already done today"}</span>`,
     onFail:()=>{ if(rated) delta=rate(p,0); recordTheme(p.t,false); },
-    onEnd:(ok)=>{ if(rated&&ok) delta=rate(p,1); if(ok) recordTheme(p.t,true); seen(p.id); s.count++; if(ok) s.right++; practiced();
+    onEnd:(ok)=>{ if(rated&&ok) delta=rate(p,1); if(ok) recordTheme(p.t,true); seen(p.id); s.count++; if(!daily) logDay("puz"); if(ok) s.right++; practiced();
       if(daily){ const t=today(); if(!S.pz.daily[t]){ S.pz.daily[t]=ok?"solved":"done"; const st=S.pz.streak; st.n=st.last===yesterday()?st.n+1:st.last===t?st.n:1; st.last=t; } }
       save(); snd(ok?"done":"no"); setProgress(1,1);
       fb(`<b>${ok?"Solved!":"Puzzle complete."}</b>${delta!=null?` Rating ${before} → <b>${S.pz.r}</b> <span class="${delta>=0?"up":"down"}">${delta>=0?"+":""}${delta}</span>`:""}<div class="tchips">${themeChips(p)}</div>${daily?`<p class="muted">Streak: ${S.pz.streak.n} day${S.pz.streak.n===1?"":"s"}. Come back tomorrow for a new one.</p>`:""}`,ok?"good":"tip");
@@ -153,7 +153,7 @@ function visHanging(s){ let ch,ans,marked;
     fb(`${miss.length?`Missed ${miss.length} (green). `:""}${extra.length?`${extra.length} weren't hanging (red): they're defended or not attacked.`:""}`,"bad"); setTimeout(()=>SES===s&&!s.over&&ask(),2200); };
   ask(); }
 function visOver(){ const s=SES; if(!s||s.over) return; s.over=true; clearInterval(s.timer); onMove=null; onSelect=null; CG.set({coordinates:true}); CG.redrawAll(); $('pcount').textContent="";
-  const best=S.pz.vis[s.key]||0, rec=s.score>best; if(rec) S.pz.vis[s.key]=s.score; practiced(); save(); snd("done");
+  const best=S.pz.vis[s.key]||0, rec=s.score>best; if(rec) S.pz.vis[s.key]=s.score; logDay("vis"); practiced(); save(); snd("done");
   panel.innerHTML=`<div class="card2 fin"><p class="eyebrow">${esc(VIS[s.key].n)}</p><h2>${s.score}</h2><p class="muted">${rec?"New best!":`Best: ${best}`}${s.miss?` · ${s.miss} miss${s.miss>1?"es":""}`:""}</p>
     <button class="btn go wide" id="vag">Go again</button><button class="btn ghost wide" id="vdn">Done</button></div>`;
   $('vag').onclick=()=>visRun(s.key); $('vdn').onclick=closePlay; }
@@ -176,8 +176,7 @@ function trainCards(){ const wl=weakList().slice(0,3);
       <button class="btn go wide" data-act="weak">Train my weak spots</button>`
       :`<p class="muted">Solve a few puzzles or play a game and I'll show which tactics trip you up most.</p>`}</section>
   <section class="card"><h3>Practice a theme</h3><div class="themes" id="themes">${themeList()}</div></section>
-  <section class="card"><h3>Vision drills</h3><p class="muted">Quick games that train your eyes. Most lost games at the start come from not seeing a piece.</p>
-    <div class="vis">${Object.entries(VIS).map(([k,v])=>`<button class="vrow" data-act="vis" data-k="${k}"><b>${esc(v.n)}</b><span>${v.secs}s${S.pz.vis[k]?` · best ${S.pz.vis[k]}`:""}</span></button>`).join("")}</div></section>`; }
+  ${drillsCard()}`; }
 function rushSheet(){ app.innerHTML=`<div class="bar"><button class="x" data-act="home" aria-label="Back"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M14 4 7 11l7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="ttl">Puzzle Rush</div></div>
   <section class="card"><p class="idea">Puzzles start easy and get harder. One wrong move is a strike; three strikes and you're out.</p></section>
   <button class="tile wide" data-act="rushgo" data-k="timed"><b>3 minutes</b><span>Solve as many as you can before time runs out${S.pz.rush.timed?` · best ${S.pz.rush.timed}`:""}</span></button>

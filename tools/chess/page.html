@@ -233,6 +233,24 @@ h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:
 .dctl button:active{transform:scale(.97)}
 .dbtns{margin-top:8px;flex-wrap:wrap}
 .btn.show{display:inline-flex;align-items:center;gap:6px}
+.plancard .wbar{margin:8px 0 4px}.plancard .wbar i{background:var(--good)}
+.plist{display:grid;gap:2px;margin-top:6px}
+.prow{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;border:0;background:none;text-align:left;padding:9px 2px;border-radius:12px;color:var(--ink)}
+.prow:active{background:var(--surface-2)}
+.prow .lt b{font-size:15.5px}.prow .lt span{font-size:13px;color:var(--ink-3)}
+.pchk{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:900;font-size:14px;color:#fff}
+.prow.done .pchk{background:var(--good);border-color:var(--good)}.prow.done .lt b{color:var(--ink-3);text-decoration:line-through;text-decoration-thickness:1.5px}
+.plan{background:var(--surface-2);border-radius:14px;padding:12px 14px;margin:10px 0;font-size:14.5px;line-height:1.4}.plan ul{margin:6px 0 0;padding-left:18px}.plan li{margin:3px 0}
+.lst.due{color:#c0670c;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.center{text-align:center}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stats>div,.kv3>div{background:var(--surface);border-radius:18px;padding:14px;display:grid;gap:2px}
+.stats b,.kv3 b{font:800 28px var(--f-display);font-variant-numeric:tabular-nums}.stats span,.kv3 span{font-size:13px;color:var(--ink-3)}
+.kv3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kv3>div{background:var(--surface-2);padding:10px}.kv3 b{font-size:22px}
+.chart{width:100%;height:auto;margin-top:8px;overflow:visible}.chart .ax{font:600 10px var(--f-body);fill:var(--ink-3)}.chart .gl{stroke:var(--line);stroke-width:1}
+.coachtip{margin:0;font-size:14px;line-height:1.4;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--surface) 70%,transparent);font-weight:600}
+.acc{margin:0;font-size:15px}.acc b{font:800 22px var(--f-display)}
+.gbtns{grid-template-columns:repeat(5,1fr)!important}.gbtns .btn{padding-left:4px;padding-right:4px;font-size:13px}
 .stars{display:flex;justify-content:center;gap:6px;font-size:36px;line-height:1}
 .stars i{font-style:normal;color:var(--line)}
 .stars i.on{color:var(--sun)}

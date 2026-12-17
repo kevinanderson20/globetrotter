@@ -175,6 +175,7 @@ page = rep(page, '/*CGCSS*/', open('tools/chess/vendor/cg.css', encoding='utf-8'
 code = rep(open('tools/chess/app.js', encoding='utf-8').read(), 'const APP_VERSION="dev";', f'const APP_VERSION="{VERSION}";', 1)
 code = rep(code, '/*LESSONS*/', open('tools/chess/lessons.gen.js', encoding='utf-8').read(), 1)
 code = rep(code, '/*TRAIN*/', open('tools/chess/train.js', encoding='utf-8').read(), 1)
+code = rep(code, '/*PLAN*/', open('tools/chess/openings.js', encoding='utf-8').read() + '\n' + open('tools/chess/plan.js', encoding='utf-8').read(), 1)
 code = open('tools/chess/themes.js', encoding='utf-8').read() + '\n' + code
 vendor = open('tools/chess/vendor/chess.min.js', encoding='utf-8').read() + '\n' + open('tools/chess/vendor/cg.min.js', encoding='utf-8').read()
 page = rep(page, '/*APP*/', _bk + '\n' + vendor + '\n' + code, 1)
