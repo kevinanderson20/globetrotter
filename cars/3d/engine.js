@@ -146,7 +146,7 @@ RIG.start({
   for(let k=0;k<20;k++){ const f=add(S.alt,box(.5,1.6,7,.1),'dark','front'); const a=k/20*Math.PI*2; f.position.set(Math.cos(a)*5.8,Math.sin(a)*5.8,0); f.rotation.z=a; }
   S.altP=grp(S.root); S.altP.position.set(-15.5,24,32.6); add(S.altP,lathe([[.6,0],[2.4,0],[2.4,1.8],[.6,1.8]],32),'steel','front').rotation.x=Math.PI/2;
   S.idl=grp(S.root); S.idl.position.set(12,22,32.4); add(S.root,cylZ(.8,5,16),'steel','front').position.set(12,22,30); add(S.idl,lathe([[.6,0],[2.6,0],[2.6,1.8],[.6,1.8]],32),'chrome','front').rotation.x=Math.PI/2;
-  add(S.root,tube([[-7.9,-1,33.3],[-17.9,23,33.3],[-15.5,26.4,33.3],[-13.1,24,33.3],[-4.6,13.2,33.3],[0,17.6,33.3],[4.6,13.2,33.3],[11.5,24.6,33.3],[14.6,22,33.3],[7.9,-1,33.3],[0,-7.9,33.3]],.62,220,true),'rubber','front');
+  add(S.root,tube(PARTS.BELT,.62,240,true),'rubber','front'); const X=PARTS.extras(K,S.root,k=>({filter:'oilpan',dipstick:'oilpan',mount:'block',block:'block',harness:'plug',airintake:'intake',ac:'front'})[k]||'front'); S.acP=X.ac;
  },
  bindDock(K){ const $=K.$;
   document.querySelectorAll('#ssel button').forEach(b=>b.onclick=()=>{ T.slow=+b.dataset.s; sync(); });
@@ -171,7 +171,7 @@ RIG.start({
    C.rod.position.x=px; C.rod.position.y=py; C.rod.rotation.z=-Math.atan2(wx-px,wy-py); });
   S.cams.forEach(({cam,ex})=>{ cam.children.forEach(l=>{ if(l.userData.cyl){ const p=wrap(T.t-OFF[l.userData.cyl]); l.rotation.z=-(p-(ex?610:110))/2*D; } }); });
   const sp=T.rpm*T.slow*.9; S.inf.step(sp*dt*.6); S.exftrue.step(sp*dt); S.exffalse.step(sp*dt);
-  const ca=-th*D; S.wpP.rotation.z=ca*1.15; S.altP.rotation.z=ca*2.6; S.idl.rotation.z=ca*2.4;
+  const ca=-th*D; S.wpP.rotation.z=ca*1.15; S.altP.rotation.z=ca*2.6; S.idl.rotation.z=ca*2.4; S.acP.rotation.z=ca*1.5;
   S.butter.rotation.x=Math.PI/2+.25+Math.min(1,(T.rpm-600)/5000)*1.1;
   const c3=S.c[2]; T.shake+=(((T.mis&&stroke(c3.p)===2)?1:0)-T.shake)*Math.min(1,dt*10);
   S.root.rotation.z=T.mis?T.shake*.012*Math.sin(performance.now()*.05):0;

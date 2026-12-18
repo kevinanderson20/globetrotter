@@ -1,13 +1,13 @@
 // Globetrotter offline support: keeps a copy of every tab (World, USA, Earth, Math, Games, Elements, Chess, Cars) on the device.
 // Pages open instantly from the saved copy, and a fresh copy is fetched in the background for next time.
 // The app checks version.json and offers "tap to update" when a newer version is online.
-const CACHE = "globetrotter-v38";
+const CACHE = "globetrotter-v39";
 // The offline Bible, the study notes and the chess engine live in their own cache, so app updates don't make you download them again.
 const DATA = "globetrotter-data-v1";
 const isData = url => /\/verses\/(bible|data)\//.test(url.pathname) || /\/chess\/(engine|data)\//.test(url.pathname) || /\/cars\/(img|3d\/vendor)\//.test(url.pathname);
 const CORE = ["./", "./usa/", "./earth/", "./math/", "./games/", "./elements/", "./chess/", "./cars/", "./verses/", "./games/geo.json?v=2", "./games/flags.json?v=1", "./games/states.json?v=1", "./games/cities.json?v=1", "./earth/earth-day.jpg", "./map-hi.json", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./cars/3d/truck.html", "./cars/3d/truck.js", "./cars/3d/engine.html", "./cars/3d/engine.js", "./cars/3d/brakes.html", "./cars/3d/brakes.js", "./cars/3d/drivetrain.html", "./cars/3d/drivetrain.js", "./cars/3d/suspension.html", "./cars/3d/suspension.js", "./cars/3d/cooling.html", "./cars/3d/cooling.js", "./cars/3d/electrical.html", "./cars/3d/electrical.js", "./cars/3d/rig.js", "./cars/3d/rig.css", "./cars/3d/parts.js"];
 // The 3D library for the Cars animations (big, never changes) goes in the data cache once.
-const VENDOR = ["./cars/3d/vendor/three.min.js", "./cars/3d/vendor/OrbitControls.js", "./cars/3d/vendor/RoundedBoxGeometry.js", "./cars/3d/vendor/RoomEnvironment.js"];
+const VENDOR = ["./cars/3d/vendor/three.min.js", "./cars/3d/vendor/OrbitControls.js", "./cars/3d/vendor/RoundedBoxGeometry.js", "./cars/3d/vendor/RoomEnvironment.js", "./cars/3d/vendor/RGBELoader.js", "./cars/3d/vendor/SimplexNoise.js", "./cars/3d/vendor/CopyShader.js", "./cars/3d/vendor/SSAOShader.js", "./cars/3d/vendor/FXAAShader.js", "./cars/3d/vendor/GammaCorrectionShader.js", "./cars/3d/vendor/EffectComposer.js", "./cars/3d/vendor/ShaderPass.js", "./cars/3d/vendor/SSAOPass.js", "./cars/3d/vendor/warehouse.hdr"];
 
 self.addEventListener("install", e => {
   e.waitUntil(Promise.all([caches.open(CACHE).then(c => c.addAll(CORE)), caches.open(DATA).then(async c => { for (const u of VENDOR) if (!(await c.match(u))) await c.add(u); })]).then(() => self.skipWaiting()));

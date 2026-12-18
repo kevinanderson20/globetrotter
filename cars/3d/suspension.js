@@ -37,7 +37,7 @@ RIG.start({
   S.bar=(par,r,mk,part)=>add(par,cylY(r,1,24),mk,part);
   S.setBar=(m,a,b)=>{ const d=b.clone().sub(a), l=d.length(); m.position.copy(a).add(b).multiplyScalar(.5); m.scale.set(1,l,1); m.quaternion.setFromUnitVectors(UP,d.normalize()); };
   /* road strips */
-  S.road=[]; for(const s of[-1,1]){ const im=new THREE.InstancedMesh(box(30,1.5,10),new THREE.MeshStandardMaterial({color:0x26292c,roughness:.95,envMapIntensity:.2}),40); K.scene.add(im); S.road.push(im); }
+  S.road=[]; for(const s of[-1,1]){ const im=new THREE.InstancedMesh(box(30,1.5,10),(()=>{ const m=new THREE.MeshStandardMaterial({color:0x26292c,roughness:.95,envMapIntensity:.2}); m.color.convertSRGBToLinear(); return m; })(),40); K.scene.add(im); S.road.push(im); }
   /* frame (moves with the body) */
   S.fr=grp(); for(const s of[-1,1]){ add(S.fr,box(8,12,110),'frame','frame').position.set(s*42,31,-30); add(S.fr,box(12,16,14),'frame','frame').position.set(s*50,40,0); }
   add(S.fr,box(76,14,16),'frame','frame').position.set(0,-10,0);

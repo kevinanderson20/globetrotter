@@ -3,7 +3,7 @@
 const PARTS=(()=>{
 const D=Math.PI/180;
 const ALLOY={color:0xb7bcc1,metalness:.9,roughness:.32,envMapIntensity:.55};
-const TINT={color:0x0b0e12,metalness:.2,roughness:.05,envMapIntensity:.9,clearcoat:1,clearcoatRoughness:.03};
+const TINT={color:0x0a0d10,metalness:.1,roughness:.03,envMapIntensity:1.1,clearcoat:1,clearcoatRoughness:.02};
 
 /* Wheel: axle along X, centred at the origin. out = +1 if the face looks toward +X. */
 function wheel(K,par,o){ const {THREE,add,grp,lathe}=K; const R=o.R, W=o.W, rr=o.rim||R*.62, out=o.out||1, part=o.part||'tire', idx=o.idx===undefined?-1:o.idx, rimPart=o.rimPart||part;
@@ -20,7 +20,7 @@ function wheel(K,par,o){ const {THREE,add,grp,lathe}=K; const R=o.R, W=o.W, rr=o
  for(let k=0;k<N;k++){ const a=k/N*Math.PI*2;
   blocks.push([a,-W*.16,W*.24,bl,0]); blocks.push([a+Math.PI/N,W*.16,W*.24,bl,0]);
   blocks.push([a+Math.PI/N*.5,-W*.385,W*.17,bl*.9,.35]); blocks.push([a+Math.PI/N*1.5,W*.385,W*.17,bl*.9,-.35]); }
- const bg=new THREE.BoxGeometry(1,1,1); const mat=new THREE.MeshStandardMaterial({color:0x17191b,roughness:.88,metalness:0,envMapIntensity:.2});
+ const bg=new THREE.BoxGeometry(1,1,1); const mat=new THREE.MeshStandardMaterial({color:0x17191b,roughness:.88,metalness:0,envMapIntensity:.2}); mat.color.convertSRGBToLinear();
  const im=new THREE.InstancedMesh(bg,mat,blocks.length), dm=new THREE.Object3D();
  blocks.forEach(([a,x,w,l,tw],k)=>{ dm.position.set(x,(Rb+dep/2)*Math.cos(a),(Rb+dep/2)*Math.sin(a)); dm.rotation.set(-a,tw,0); dm.scale.set(w,dep*1.2,l); dm.updateMatrix(); im.setMatrixAt(k,dm.matrix); });
  im.castShadow=true; im.receiveShadow=true; im.userData={part,idx,op:1,tr:false,glow:0}; spin.add(im); K.parts.push(im);
@@ -36,6 +36,35 @@ function wheel(K,par,o){ const {THREE,add,grp,lathe}=K; const R=o.R, W=o.W, rr=o
  add(spin,rot(lathe([[0,0],[rr*.22,0],[rr*.22,W*.04],[rr*.16,W*.1],[0,W*.11]],40).scale(1,out,1)),ALLOY,rimPart,idx).position.x=out*W*.3;
  for(let k=0;k<6;k++){ const a=k*60*D+30*D; const n=add(spin,K.cylX(rr*.045,W*.08,6),'chrome',rimPart,idx); n.position.set(out*W*.33,rr*.3*Math.cos(a),rr*.3*Math.sin(a)); }
  return {g,spin}; }
+
+
+/* Extra engine-bay realism shared by every V8: oil filter, dipstick, mounts, block ribs, harness, intake elbow, A/C compressor. */
+function extras(K,root,pm){ const {THREE,add,grp,box,tube,lathe,cylX,cylY,cylZ}=K; const P_=k=>pm(k);
+ const BLUE={color:0x1d4f9c,metalness:.3,roughness:.35,clearcoat:.8,clearcoatRoughness:.15};
+ const f=grp(root); f.position.set(-19.5,-3,9); f.rotation.z=Math.PI/2+.5;
+ add(f,lathe([[0,0],[3.9,0],[4.1,.4],[4.1,8.2],[3.8,8.8],[1.2,9.2],[0,9.2]],40),BLUE,P_('filter'));
+ for(let k=0;k<14;k++){ const r=add(f,box(.5,1.6,.5,.15),BLUE,P_('filter')); const a=k/14*Math.PI*2; r.position.set(Math.cos(a)*3.95,8.3,Math.sin(a)*3.95); r.rotation.y=-a; }
+ add(f,cylY(4.3,.8,40),'dark',P_('filter')).position.y=-.3;
+ add(root,tube([[-15.5,-6,16],[-18,6,17],[-21,18,18],[-23,28,19],[-23.4,31,19.2]],.35,40),'steel',P_('dipstick'));
+ const ring=add(root,new THREE.TorusGeometry(1.4,.45,10,24),{color:0xf2c014,metalness:0,roughness:.45},P_('dipstick')); ring.position.set(-23.5,33,19.3); ring.rotation.y=.6;
+ for(const s of[-1,1]){ const m=grp(root); m.position.set(s*18.5,-1,10);
+  add(m,box(3.2,7,9,.6),'iron',P_('mount')); add(m,box(4.2,4.2,6.2,1.2),'rubber',P_('mount')).position.x=s*3.6; add(m,box(2,8,10,.5),'dark',P_('mount')).position.x=s*6.6;
+  for(const z of[-3,3]) add(m,K.boltG(.55),'steel',P_('mount')).position.set(s*7.7,0,z), m.children[m.children.length-1].rotation.z=-s*Math.PI/2; }
+ for(const s of[-1,1]) for(let k=0;k<6;k++) add(root,box(.9,8,1.2,.3),'alu',P_('block')).position.set(s*17.4,-4.5,-18+k*7.2);
+ for(const s of[-1,1]){ add(root,tube([[s*12.6,30.4,22],[s*12.9,30.6,8],[s*12.9,30.6,-8],[s*12.6,30.4,-22],[s*9,32,-25]],.65,60),'black',P_('harness'));
+  for(let k=0;k<4;k++){ const c=add(root,box(1.4,1.2,1.8,.3),{color:0x5a5f66,metalness:0,roughness:.5},P_('harness')); c.position.set(s*12.4,31.3,-15.5+k*10.5); } }
+ const ip=[[0,36.2,23.6],[0,36.6,28.5],[-1.5,37,32.5],[-5.5,36.8,35.5],[-10,36.4,37]];
+ add(root,tube(ip,3.3,60),'rubber',P_('airintake'));
+ const cv=new THREE.CatmullRomCurve3(ip.map(p=>new THREE.Vector3(...p)));
+ for(let k=1;k<9;k++){ const t=k/9, pt=cv.getPointAt(t), tg=cv.getTangentAt(t); const r=add(root,new THREE.TorusGeometry(3.45,.32,8,28),'rubber',P_('airintake')); r.position.copy(pt); r.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tg); }
+ add(root,cylZ(3.7,1.2,32),'steel',P_('airintake')).position.set(0,36.2,23.9);
+ const ac=grp(root); ac.position.set(17.5,3.5,23.5);
+ add(ac,lathe([[0,-6],[4.6,-6],[5,-5.4],[5,5.4],[4.6,6],[0,6]],40).rotateX(Math.PI/2),'alu',P_('ac'));
+ for(const z of[-3,0,3]) add(ac,new THREE.TorusGeometry(5.05,.25,6,40),'alu',P_('ac')).position.z=z;
+ add(ac,box(2.6,2.2,4,.4),'black',P_('ac')).position.set(0,5.6,-1);
+ const acp=grp(root); acp.position.set(17.5,3.5,32.4); add(acp,lathe([[.6,0],[4.4,0],[4.4,1.8],[.6,1.8]],40),'steel',P_('ac')).rotation.x=Math.PI/2; add(acp,box(.5,7,.4,.1),'dark',P_('ac')).position.z=1.9;
+ return {ac:acp}; }
+const BELT=[[-7.9,-1,33.3],[-17.9,23,33.3],[-15.5,26.4,33.3],[-13.1,24,33.3],[-4.6,13.2,33.3],[0,17.6,33.3],[4.6,13.2,33.3],[11.5,24.6,33.3],[14.6,22,33.3],[21.9,5,33.3],[18.5,-1.2,33.3],[8,-5.8,33.3],[0,-7.9,33.3]];
 
 /* V8 exterior (no moving internals), native units cm, front = +Z. Returns pulleys to spin. */
 function v8(K,par,o={}){ const {THREE,add,grp,box,tube,lathe,cylX,cylY,cylZ,boltG}=K; const pm=o.part||(()=>'engine'); const P_=k=>pm(k);
@@ -70,7 +99,7 @@ function v8(K,par,o={}){ const {THREE,add,grp,box,tube,lathe,cylX,cylY,cylZ,bolt
   const alt=grp(root); alt.position.set(-15.5,24,27.5); add(alt,lathe([[0,-4.5],[5.6,-4.5],[6,-3.8],[6,3.8],[5.6,4.5],[0,4.5]],48),'alu',P_('alt')).rotation.x=Math.PI/2;
   for(let k=0;k<20;k++){ const f=add(alt,box(.5,1.6,7,.1),'dark',P_('alt')); const a=k/20*Math.PI*2; f.position.set(Math.cos(a)*5.8,Math.sin(a)*5.8,0); f.rotation.z=a; }
   out.alt=pul(-15.5,24,32.6,2.4,'steel',P_('alt')); out.idl=pul(12,22,32.4,2.6,'chrome',P_('belt'));
-  add(root,tube([[-7.9,-1,33.3],[-17.9,23,33.3],[-15.5,26.4,33.3],[-13.1,24,33.3],[-4.6,13.2,33.3],[0,17.6,33.3],[4.6,13.2,33.3],[11.5,24.6,33.3],[14.6,22,33.3],[7.9,-1,33.3],[0,-7.9,33.3]],.62,220,true),'rubber',P_('belt')); }
+  add(root,tube(BELT,.62,240,true),'rubber',P_('belt')); const X=extras(K,root,pm); out.ac=X.ac; }
  return out; }
 
 /* Full-size crew-cab pickup body, 1 unit = 2 cm, front = +Z, ground y = 0, wheels at z = +-92. */
@@ -104,6 +133,14 @@ function pickup(K,par,o={}){ const {THREE,add,grp,box,cylX,cylZ}=K; const part=o
  add(g,box(100,4,4,1.5),'black',part).position.set(0,34,148.6);
  for(const x of[-1,1]) for(const z of[92,-92]){ const f=grp(g); f.position.set(x*51,26,z); add(f,new THREE.TorusGeometry(25.5,1.8,8,40,Math.PI).rotateY(Math.PI/2),'black',part); }
  add(g,box(103,1.6,140,.6),'black',part).position.set(0,26.6,-2);
+ const SEAM={color:0x050506,metalness:0,roughness:.8};
+ for(const x of[-1,1]){ for(const z of[61,0,-47]) add(g,box(.5,z===61?36:44,.45,.1),SEAM,part).position.set(x*52.1,z===61?48:50,z);
+  add(g,box(.5,.45,108,.1),SEAM,part).position.set(x*52.1,29.5,7);
+  add(g,box(9,2,96,.8),'black',part).position.set(x*56,23,8);
+  for(const z of[40,-24]) for(const k of[0,1]) add(g,box(4,1,2,.4),'black',part).position.set(x*53.5,24.5,z+k*20); }
+ for(const x of[-18,14]){ const w=add(g,box(1,1,34,.4),'black',part); w.position.set(x,72,63); w.rotation.set(-.85,0,.15); }
+ add(g,box(60,.5,.5,.1),SEAM,part).position.set(0,70.6,-196.6); add(g,box(18,4,1.5,.6),'black',part).position.set(0,62,-200.2);
+ add(g,box(8,8,14,.8),'frame',part).position.set(0,24,-205); add(g,box(64,6,6,2),'black',part).position.set(0,20,148);
  return g; }
-return {wheel,v8,pickup};
+return {wheel,v8,pickup,extras,BELT};
 })();

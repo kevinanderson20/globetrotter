@@ -10,15 +10,17 @@ function start(M){
  const stage=$('stage'), cv=$('cv');
  const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
  renderer.setClearColor(0x000000,0);
- renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.outputEncoding=THREE.sRGBEncoding; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=.82; renderer.localClippingEnabled=true;
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.outputEncoding=THREE.sRGBEncoding; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=.95; renderer.localClippingEnabled=true;
  renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  const scene=new THREE.Scene();
- const camera=new THREE.PerspectiveCamera(38,1,0.3,2000);
+ const camera=new THREE.PerspectiveCamera(38,1,Math.max(.3,(M.minDist||4)*.25),Math.max(400,(M.maxDist||400)*2.5));
  camera.position.set(...M.home.p);
  const controls=new THREE.OrbitControls(camera,cv); controls.target.set(...M.home.t); controls.enableDamping=true; controls.dampingFactor=.08; controls.screenSpacePanning=true; controls.minDistance=M.minDist||4; controls.maxDistance=M.maxDist||400;
  /* studio lighting: soft-box reflections from a room environment, a shadow-casting key light, cool rim */
  const pm=new THREE.PMREMGenerator(renderer);
  scene.environment=THREE.RoomEnvironment?pm.fromScene(new THREE.RoomEnvironment(),.04).texture:null;
+ // real workshop HDRI (CC0, Poly Haven via pmndrs/assets) replaces the synthetic room once loaded
+ if(THREE.RGBELoader) new THREE.RGBELoader().setDataType(THREE.UnsignedByteType).load('vendor/'+(M.hdr||'warehouse')+'.hdr',t=>{ const e=pm.fromEquirectangular(t).texture; scene.environment=e; t.dispose(); });
  const SZ=M.gridSize||200, GY=M.gridY||0, HT=M.home.t;
  scene.add(new THREE.HemisphereLight(0xe8eeff,0x202326,.15));
  const sun=new THREE.DirectionalLight(0xfff6ea,1.8); sun.position.set(HT[0]+SZ*.35,GY+SZ*.9,HT[2]+SZ*.5); sun.target.position.set(HT[0],GY,HT[2]); scene.add(sun,sun.target);
@@ -26,9 +28,9 @@ function start(M){
  const rim=new THREE.DirectionalLight(0xa8c4ff,.6); rim.position.set(HT[0]-SZ*.5,GY+SZ*.3,HT[2]-SZ*.4); scene.add(rim);
  /* procedural surface textures (cast grain, brushed metal, fine grain), drawn once */
  const TX={};
- const mkTex=(kind)=>{ if(TX[kind]) return TX[kind]; const n=256, c=document.createElement('canvas'); c.width=c.height=n; const g=c.getContext('2d'); g.fillStyle='#808080'; g.fillRect(0,0,n,n);
+ const mkTex=(kind)=>{ if(TX[kind]) return TX[kind]; const n=256, c=document.createElement('canvas'); c.width=c.height=n; const g=c.getContext('2d'); g.fillStyle='#e0e0e0'; g.fillRect(0,0,n,n);
    if(kind==='brushed'){ for(let k=0;k<1400;k++){ const y=Math.random()*n, a=Math.random()*.22; g.fillStyle=Math.random()<.5?`rgba(255,255,255,${a})`:`rgba(0,0,0,${a})`; g.fillRect(0,y,n,Math.random()*1.4+.3); } }
-   else { const big=kind==='cast'; const img=g.getImageData(0,0,n,n), d=img.data; for(let k=0;k<d.length;k+=4){ const v=128+(Math.random()-.5)*(big?120:60); d[k]=d[k+1]=d[k+2]=v; } g.putImageData(img,0,0);
+   else { const big=kind==='cast'; const img=g.getImageData(0,0,n,n), d=img.data; for(let k=0;k<d.length;k+=4){ const v=224+(Math.random()-.5)*(big?70:36); d[k]=d[k+1]=d[k+2]=v; } g.putImageData(img,0,0);
      if(big){ for(let k=0;k<900;k++){ g.fillStyle=`rgba(${Math.random()<.5?0:255},${Math.random()<.5?0:255},${Math.random()<.5?0:255},0)`; const v=Math.random()<.5?40:220; g.fillStyle=`rgba(${v},${v},${v},.18)`; g.beginPath(); g.arc(Math.random()*n,Math.random()*n,Math.random()*3+.5,0,7); g.fill(); } } }
    const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(kind==='brushed'?1:3,kind==='brushed'?1:3); t.anisotropy=4; return TX[kind]=t; };
  /* floor: soft-edged studio floor that catches shadows */
@@ -40,7 +42,7 @@ function start(M){
  const MD={
   alu:{color:0x868b90,metalness:.85,roughness:.52,tex:'cast',bump:.35}, iron:{color:0x55585b,metalness:.6,roughness:.7,tex:'cast',bump:.7}, steel:{color:0xc9cdd1,metalness:1,roughness:.26,tex:'brushed',bump:.08},
   dark:{color:0x4c5157,metalness:.7,roughness:.5,tex:'cast',bump:.4}, black:{color:0x1e2124,metalness:.3,roughness:.55,tex:'fine',bump:.15}, rubber:{color:0x141618,metalness:0,roughness:.9,tex:'fine',bump:.3},
-  paint:{color:0x6e1418,metalness:.5,roughness:.32,clearcoat:1,clearcoatRoughness:.08}, red:{color:0xb0201f,metalness:.25,roughness:.4,clearcoat:.6,clearcoatRoughness:.2}, blue:{color:0x2f6fb5,metalness:.4,roughness:.4},
+  paint:{color:0x5c0b10,metalness:.55,roughness:.3,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:.8}, red:{color:0xb0201f,metalness:.25,roughness:.4,clearcoat:.6,clearcoatRoughness:.2}, blue:{color:0x2f6fb5,metalness:.4,roughness:.4},
   yellow:{color:0xd6a11c,metalness:.25,roughness:.45}, green:{color:0x2e8b57,metalness:.3,roughness:.5}, copper:{color:0xc47a45,metalness:1,roughness:.3,tex:'brushed',bump:.05},
   brass:{color:0xcfae62,metalness:1,roughness:.28}, plastic:{color:0x26292d,metalness:0,roughness:.6,tex:'fine',bump:.12}, white:{color:0xeeeeee,metalness:0,roughness:.35},
   glass:{color:0x9fb7c9,metalness:.1,roughness:.05,transparent:true,opacity:.22}, fluid:{color:0xd8b04a,metalness:.1,roughness:.2,transparent:true,opacity:.55},
@@ -51,7 +53,7 @@ function start(M){
  const parts=[];
  function add(par,geo,mk,part,idx=-1,opt={}){ const d0=typeof mk==="string"?MD[mk]:mk, {tex,bump,...d}=d0; const mat=d.clearcoat?new THREE.MeshPhysicalMaterial({...d}):new THREE.MeshStandardMaterial({...d}); if(SHELL.has(part)||opt.double) mat.side=THREE.DoubleSide;
    if(tex){ const t=mkTex(tex); mat.bumpMap=t; mat.bumpScale=(bump||.2)*.02; mat.roughnessMap=t; }
-   mat.envMapIntensity=d.envMapIntensity!==undefined?d.envMapIntensity:((d.metalness||0)>.5?.4:.2); const m=new THREE.Mesh(geo,mat); m.castShadow=!mat.transparent&&!SHELL.has(part); m.receiveShadow=true; m.userData={part,idx,op:mat.opacity,tr:!!mat.transparent,glow:0}; par.add(m); if(part) parts.push(m); return m; }
+   mat.color.convertSRGBToLinear(); if(mat.emissive) mat.emissive.convertSRGBToLinear(); if(mat.sheenColor) mat.sheenColor.convertSRGBToLinear(); mat.envMapIntensity=d.envMapIntensity!==undefined?d.envMapIntensity:((d.metalness||0)>.5?.45:.14); const m=new THREE.Mesh(geo,mat); m.castShadow=!mat.transparent&&!SHELL.has(part); m.receiveShadow=true; m.userData={part,idx,op:mat.opacity,tr:!!mat.transparent,glow:0}; par.add(m); if(part) parts.push(m); return m; }
  const grp=(par=scene)=>{ const g=new THREE.Group(); par.add(g); return g; };
  const cylX=(r,len,seg=48,r2=r)=>{ const g=new THREE.CylinderGeometry(r2,r,len,seg); g.rotateZ(Math.PI/2); return g; };
  const cylY=(r,len,seg=48,r2=r)=>new THREE.CylinderGeometry(r2,r,len,seg);
@@ -152,7 +154,16 @@ function start(M){
 
  M.build(K);
  if(M.bindDock) M.bindDock(K);
- const resize=()=>{ const w=stage.clientWidth, h=stage.clientHeight; if(!w||!h) return; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); };
+ /* post-processing: screen-space ambient occlusion (soft contact darkening in crevices), then sRGB, then FXAA */
+ let composer=null, ssao=null, fxaa=null;
+ if(THREE.EffectComposer&&THREE.SSAOPass&&M.ao!==false&&!/noao/.test(location.search)){ try{
+   composer=new THREE.EffectComposer(renderer); ssao=new THREE.SSAOPass(scene,camera,16,16); ssao.kernelRadius=M.aoRadius||9; ssao.minDistance=M.aoMin||.0002; ssao.maxDistance=M.aoMax||.03; composer.addPass(ssao); if(/ao=1/.test(location.search)) ssao.output=THREE.SSAOPass.OUTPUT.SSAO;
+   composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader)); fxaa=new THREE.ShaderPass(THREE.FXAAShader); composer.addPass(fxaa);
+   const ro=ssao.renderOverride.bind(ssao); ssao.renderOverride=(r,om,rt,cc,ca)=>{ const hid=[]; scene.traverse(o=>{ if((o.isMesh||o.isPoints)&&o.visible&&o.material&&(o.material.transparent||o.isInstancedMesh&&o.material.isMeshBasicMaterial)){ o.visible=false; hid.push(o); } }); ro(r,om,rt,cc,ca); hid.forEach(o=>o.visible=true); };
+ }catch(e){ composer=null; } }
+ K.composer=composer;
+ const resize=()=>{ const w=stage.clientWidth, h=stage.clientHeight; if(!w||!h) return; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
+   if(composer){ const pr=renderer.getPixelRatio(); composer.setPixelRatio(pr); composer.setSize(w,h); fxaa.material.uniforms.resolution.value.set(1/(w*pr),1/(h*pr)); } };
  new ResizeObserver(resize).observe(stage);
  let last=performance.now();
  function frame(now){ const dt=Math.min(.05,(now-last)/1000); last=now;
@@ -160,7 +171,7 @@ function start(M){
    const pulse=.22+.16*Math.sin(now/260); for(const m of parts) if(m.userData.glow===2&&!m.userData.ownEmissive) m.material.emissiveIntensity=pulse;
    M.update(K,K.playing?dt*K.speed:0,dt);
    if(M.hud) $('hud').innerHTML=M.hud(K);
-   controls.update(); renderer.render(scene,camera); if(K.sel) updateLive(); doHover(); requestAnimationFrame(frame); }
+   controls.update(); if(composer) composer.render(); else renderer.render(scene,camera); if(K.sel) updateLive(); doHover(); requestAnimationFrame(frame); }
  goStep(0,true); $('load').remove(); resize(); requestAnimationFrame(frame);
  addEventListener('keydown',e=>{ if(e.target.closest('input,select')) return; if(e.key===' '){ e.preventDefault(); K.playing=!K.playing; setPlay(); } else if(e.key===']') goStep(step+1); else if(e.key==='[') goStep(step-1); else if(e.key==='Escape') select(null); });
  window.RIGK=K; return K; }
