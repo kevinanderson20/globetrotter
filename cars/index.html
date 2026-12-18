@@ -153,6 +153,24 @@ h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:
 .pchip{border:0;border-radius:99px;padding:7px 12px;font:700 13.5px var(--f-body);background:var(--surface-2);color:var(--ink)}.pchip.on{background:var(--ink);color:var(--surface)}
 .search{width:100%;font:16px var(--f-body);padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);margin-bottom:12px}
 .gloss{display:grid;gap:8px}.gi{background:var(--surface);border-radius:14px;padding:11px 14px;display:grid;gap:2px}.gi b{font-size:15.5px}.gi span{font-size:14px;color:var(--ink-2);line-height:1.4}
+.st-photo{padding:6px 8px}
+.phwrap{position:relative;width:100%;max-width:640px;border-radius:14px;overflow:hidden;background:#111;touch-action:manipulation}
+.phzoom{position:relative;transition:transform .25s ease;cursor:zoom-in}.phwrap.zoomed .phzoom{cursor:zoom-out}
+.phzoom img{display:block;width:100%;height:auto;max-height:46vh;object-fit:contain;user-select:none;-webkit-user-select:none}
+.phwrap.quiz .phzoom{cursor:crosshair}
+.spot{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:2.5px solid #fff;background:rgba(10,132,255,.92);color:#fff;font:800 13px var(--f-body);display:grid;place-items:center;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.spot.off{opacity:.0;pointer-events:none}
+.spot.hl{background:#ffb020;color:#111;width:34px;height:34px;animation:pulse 1.2s ease-in-out infinite}
+.spot.ok{background:var(--good)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,176,32,.7)}50%{box-shadow:0 0 0 10px rgba(255,176,32,0)}}
+.splabel{position:absolute;transform:translate(-50%,calc(-100% - 22px));background:rgba(0,0,0,.82);color:#fff;font:700 13px var(--f-body);padding:4px 8px;border-radius:8px;white-space:nowrap;pointer-events:none}
+.tapmark{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;border:3px solid #fff;pointer-events:none}.tapmark.ok{background:var(--good)}.tapmark.bad{background:var(--bad)}
+.zoombtn{position:absolute;right:8px;bottom:8px;width:38px;height:38px;border-radius:12px;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:20px}
+.credit{margin:0;font-size:11.5px;color:var(--ink-3);line-height:1.35}.credit a{color:inherit}
+.phgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.phtile{border:0;padding:0;background:var(--surface-2);border-radius:14px;overflow:hidden;text-align:left;display:grid}
+.phtile img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#222}.phtile b{padding:8px 10px;font-size:14px}
+.pchip b{opacity:.6;margin-right:2px}
 .chat{display:grid;gap:10px;max-width:560px;margin:0 auto;padding-bottom:6px}
 .bub{display:flex;gap:8px;align-items:flex-end;max-width:92%}
 .bub .bt{border-radius:18px;padding:11px 14px;font-size:16px;line-height:1.4}
@@ -281,6 +299,8 @@ h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:
 .vis{display:grid;gap:8px;margin-top:10px}
 .vrow{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 14px;text-align:left;font-size:15px}
 .vrow span{color:var(--ink-3);font-size:13px;white-space:nowrap}
+a.vrow,a.next{text-decoration:none;color:inherit}a.next{color:#fff}
+.m3d{display:grid;gap:10px}.g3d{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g3d .vrow{display:grid;gap:2px;align-content:start}.g3d .vrow span{white-space:normal}
 .tile.wide{width:100%;margin-bottom:10px;text-align:left}
 .idea.big{font:800 clamp(28px,9vw,44px)/1.1 var(--f-display);text-align:center;letter-spacing:.01em}
 .idea.mid{font:800 20px/1.25 var(--f-display);text-align:center}
@@ -1080,7 +1100,7 @@ const GT_BK=(()=>{
 /* ================= CARS: learn how a car works, so the mechanic makes sense =================
    Lessons (cards with diagrams, then questions), a daily review that brings back what you missed,
    tap-the-part diagrams with an animated engine, and an A-Z glossary. */
-const APP_VERSION="2026.12.18-1241";
+const APP_VERSION="2026.12.18-1404";
 const LS="globetrotter.cars.v1";
 const $=id=>document.getElementById(id);
 const app=$('app'), play=$('play'), panel=$('panel'), stage=$('stage');
@@ -1852,6 +1872,7 @@ const TRUCK={match:/tundra/i,title:"Your Tundra",notes:[
  "Frame rust is the big inspection item on any older truck, especially where roads are salted.",
  "At 450,000 miles, check oil every couple of fill-ups, keep service records and use them to answer 'is it due?'"]};
 
+const PHOTOS={};
 
 /* ---------- saved state ---------- */
 const FRESH=()=>({done:{},q:{},days:[],daily:{},streak:{n:0,last:null},sound:true,seenParts:{},rp:{},diy:{},car:"2008 Toyota Tundra, 450,000 miles"});
@@ -1896,19 +1917,57 @@ function animate(o){ const A=ANIM={th:o.th||0,raf:0,last:performance.now(),pause
   A.raf=requestAnimationFrame(step); }
 function fb(html,kind){ const f=$('fb'); if(f){ f.className="fb "+(kind||""); f.innerHTML=html; } }
 
+
+/* ---------- real photos with pinned labels ---------- */
+// PHOTOS[id] = {title, sub, w, h, credit:{a, l, u}, spots:[{p, n, d, x, y}]}  (x, y in % of the photo)
+const phSrc=id=>`img/${id}.jpg`;
+function credit(P){ const c=P.credit||{}; return `<p class="credit">Photo: ${esc(c.a||"Wikimedia Commons")}, ${esc(c.l||"")} · <a href="${esc(c.u||"#")}" target="_blank" rel="noopener">source</a></p>`; }
+// show a photo in the stage. o.hl: spot ids to highlight; o.quiz: hide labels and report taps; o.labels false hides dots
+function showPhoto(id,o={},onTap){ stopAnim(); const P=PHOTOS[id]; stage.hidden=false; stage.className="stage st-photo"; const hl=new Set(o.hl||[]);
+  stage.innerHTML=`<div class="phwrap${o.quiz?" quiz":""}" id="phw"><div class="phzoom" id="phz"><img src="${phSrc(id)}" alt="${esc(P.title)}" width="${P.w}" height="${P.h}" draggable="false">
+    ${o.quiz?"":P.spots.map((sp,i)=>`<button class="spot${hl.has(sp.p)?" hl":""}${o.labels===false&&!hl.has(sp.p)?" off":""}" data-p="${sp.p}" style="left:${sp.x}%;top:${sp.y}%" aria-label="${esc(sp.n)}"><span>${i+1}</span></button>${hl.has(sp.p)?`<span class="splabel" style="left:${sp.x}%;top:${sp.y}%">${esc(sp.n)}</span>`:""}`).join("")}</div>
+    <button class="zoombtn" id="zb" aria-label="Zoom">⤢</button></div>`;
+  const w=$('phw'), z=$('phz'); let zoomed=false;
+  const setZoom=(on,cx=50,cy=50)=>{ zoomed=on; z.style.transformOrigin=`${cx}% ${cy}%`; z.style.transform=on?"scale(2.2)":"none"; w.classList.toggle("zoomed",on); };
+  $('zb').onclick=e=>{ e.stopPropagation(); setZoom(!zoomed); };
+  z.onclick=e=>{ const sp=e.target.closest(".spot"); const rect=z.getBoundingClientRect(); const x=(e.clientX-rect.left)/rect.width*100, y=(e.clientY-rect.top)/rect.height*100;
+    if(sp){ e.stopPropagation(); onTap&&onTap(sp.dataset.p,{x,y}); return; }
+    if(o.quiz){ onTap&&onTap(null,{x,y}); return; }
+    setZoom(!zoomed,x,y); }; }
+function markSpot(id,p,cls){ const P=PHOTOS[id], sp=P.spots.find(s=>s.p===p); if(!sp) return; $('phz').insertAdjacentHTML("beforeend",`<span class="spot ${cls}" style="left:${sp.x}%;top:${sp.y}%"><span>✓</span></span><span class="splabel" style="left:${sp.x}%;top:${sp.y}%">${esc(sp.n)}</span>`); }
+function nearest(id,x,y){ const P=PHOTOS[id]; let best=null, bd=1e9; for(const sp of P.spots){ const dx=(sp.x-x)*P.w/100, dy=(sp.y-y)*P.h/100, d=Math.hypot(dx,dy)/Math.max(P.w,P.h)*100; if(d<bd){ bd=d; best=sp; } } return {sp:best,d:bd}; }
+function photoView(id){ SES={kind:"photo",id}; openPlay(); $('pcount').textContent=""; $('pfill').style.width="0%"; const P=PHOTOS[id];
+  panel.innerHTML=`<div class="card2"><p class="eyebrow">Real photo</p><h2 class="vh">${esc(P.title)}</h2><p class="muted">${esc(P.sub)} Tap a number, or tap the photo to zoom in.</p>
+    <p class="idea tapinfo" id="tapinfo">Tap a numbered dot.</p><div class="partlist">${P.spots.map((sp,i)=>`<button class="pchip" data-k="${sp.p}"><b>${i+1}</b> ${esc(sp.n)}</button>`).join("")}</div>
+    ${credit(P)}<button class="btn go wide" id="qz">Quiz me on this photo</button></div>`;
+  const pick=p=>{ const sp=P.spots.find(s=>s.p===p); if(!sp) return; S.seenParts["ph:"+id+":"+p]=1; save(); $('tapinfo').innerHTML=`<b>${esc(sp.n)}.</b> ${esc(sp.d)}`;
+    stage.querySelectorAll(".spot").forEach(b=>b.classList.toggle("hl",b.dataset.p===p)); panel.querySelectorAll(".pchip").forEach(b=>b.classList.toggle("on",b.dataset.k===p)); snd("tap"); };
+  showPhoto(id,{},pick); panel.querySelectorAll(".pchip").forEach(b=>b.onclick=()=>pick(b.dataset.k)); $('qz').onclick=()=>photoQuiz(id); }
+function photoQuiz(id){ const P=PHOTOS[id]; const qs=shuffle(P.spots).map(sp=>({k:"ptap",ph:id,p:sp.p,q:`Tap the ${sp.n.toLowerCase()}.`,why:sp.d,id:"ph:"+id+":"+sp.p,lesson:{u:{name:P.title}}}));
+  SES={kind:"tapquiz",qs,i:0,right:0,ph:id}; photoQuizStep(); }
+function photoQuizStep(){ const s=SES; setProgress(s.i,s.qs.length); $('pcount').textContent=`${Math.min(s.i+1,s.qs.length)} / ${s.qs.length}`;
+  if(s.i>=s.qs.length){ practiced(); snd("done"); $('pcount').textContent=""; panel.innerHTML=`<div class="card2 fin"><p class="eyebrow">${esc(PHOTOS[s.ph].title)}</p><h2>${s.right} of ${s.qs.length}</h2><button class="btn go wide" id="ag">Again</button><button class="btn ghost wide" id="dn">Done</button></div>`; $('ag').onclick=()=>photoQuiz(s.ph); $('dn').onclick=closePlay; return; }
+  ask(s.qs[s.i],ok=>{ if(ok) s.right++; s.i++; photoQuizStep(); }); }
+
 /* ---------- lessons ---------- */
 function startLesson(L){ const items=[...L.cards.map(c=>({t:"card",c})),...shuffle(L.qs).map(q=>({t:"q",q}))]; SES={kind:"lesson",L,items,i:0,miss:0}; openPlay(); $('pcount').textContent=""; lessonStep(); }
 function lessonStep(){ const s=SES; setProgress(s.i,s.items.length); if(s.i>=s.items.length) return lessonDone();
   const it=s.items[s.i]; if(it.t==="card") return showCard(it.c,()=>{ s.i++; lessonStep(); }, s.items[s.i+1]&&s.items[s.i+1].t==="q");
   ask(it.q,ok=>{ if(!ok) s.miss++; s.i++; lessonStep(); }); }
 function showCard(c,next,lastCard){ const s=SES;
-  if(c.d){ showDiagram(c.d,{hl:c.hl,theta:c.th||0,th:c.th||0,anim:c.anim},(p,g)=>{ const P=PARTS[c.d].p[p]; if(P) $('tapinfo').innerHTML=`<b>${esc(P[0])}</b> ${esc(P[1])}`; }); }
+  if(c.ph&&PHOTOS[c.ph]){ showPhoto(c.ph,{hl:c.hl,labels:false},p=>{ const sp=PHOTOS[c.ph].spots.find(x=>x.p===p); if(sp) $('tapinfo').innerHTML=`<b>${esc(sp.n)}</b> ${esc(sp.d)}`; }); }
+  else if(c.d){ showDiagram(c.d,{hl:c.hl,theta:c.th||0,th:c.th||0,anim:c.anim},(p,g)=>{ const P=PARTS[c.d].p[p]; if(P) $('tapinfo').innerHTML=`<b>${esc(P[0])}</b> ${esc(P[1])}`; }); }
   else { stopAnim(); stage.hidden=true; stage.innerHTML=""; }
-  panel.innerHTML=`<div class="card2"><p class="eyebrow">${esc(s.L.u.name)} · ${esc(s.L.title)}</p>${c.anim?`<p class="strokebox" id="stroke"></p>`:""}<p class="idea">${esc(c.t)}</p>${c.d?`<p class="tapinfo muted small" id="tapinfo">Tap any part of the diagram to see what it is.</p>`:""}
+  panel.innerHTML=`<div class="card2"><p class="eyebrow">${esc(s.L.u.name)} · ${esc(s.L.title)}</p>${c.anim?`<p class="strokebox" id="stroke"></p>`:""}<p class="idea">${esc(c.t)}</p>${c.d||c.ph?`<p class="tapinfo muted small" id="tapinfo">${c.ph?"Real photo. Tap a numbered dot, or tap the photo to zoom.":"Tap any part of the diagram to see what it is."}</p>`:""}${c.ph&&PHOTOS[c.ph]?credit(PHOTOS[c.ph]):""}
     <button class="btn go wide" id="nx">${lastCard?"Quiz me":"Next"}</button></div>`;
   $('nx').onclick=()=>{ snd("tap"); next(); }; }
 function ask(q,done){ const s=SES; let answered=false;
-  if(q.k==="tap"){ showDiagram(q.d,{theta:200},(p,g)=>{ if(answered) return; answered=true; const ok=p===q.p; grade(q,ok); snd(ok?"ok":"no");
+  if(q.k==="ptap"){ const P=PHOTOS[q.ph], want=P.spots.find(x=>x.p===q.p);
+    showPhoto(q.ph,{quiz:true},(p,pt)=>{ if(answered) return; answered=true; const n=nearest(q.ph,pt.x,pt.y), ok=n.sp&&n.sp.p===q.p&&n.d<12; grade(q,ok); snd(ok?"ok":"no");
+      $('phz').insertAdjacentHTML("beforeend",`<span class="tapmark ${ok?"ok":"bad"}" style="left:${pt.x}%;top:${pt.y}%"></span>`); markSpot(q.ph,q.p,"ok");
+      fb(`<b>${ok?"Right.":n.sp&&n.d<12?`That's the ${esc(n.sp.n.toLowerCase())}.`:"Not there."}</b> ${esc(q.why||want.d)}`,ok?"good":"bad"); finish(ok); });
+    panel.innerHTML=`<div class="card2"><p class="eyebrow">Find it on the real photo</p><p class="idea">${esc(q.q)}</p><div class="fb" id="fb"></div><div id="act"></div>${credit(P)}</div>`; }
+  else if(q.k==="tap"){ showDiagram(q.d,{theta:200},(p,g)=>{ if(answered) return; answered=true; const ok=p===q.p; grade(q,ok); snd(ok?"ok":"no");
       g.classList.add(ok?"ok":"bad"); if(!ok) stage.querySelector(`.pt[data-p="${q.p}"]`).classList.add("ok");
       const P=PARTS[q.d].p, mine=P[p]?P[p][0]:p; fb(`<b>${ok?"Right.":`That's the ${esc(mine.toLowerCase())}.`}</b> ${esc(q.why||P[q.p][1])}`,ok?"good":"bad"); finish(ok); });
     panel.innerHTML=`<div class="card2"><p class="eyebrow">Tap the part</p><p class="idea">${esc(q.q)}</p><div class="fb" id="fb"></div><div id="act"></div></div>`; }
@@ -2013,7 +2072,11 @@ function home(){ const nl=nextLesson(), nd=Object.keys(S.done).length, pool=revi
     <button class="tile" data-act="review" ${pool?"":"disabled"}><b>Daily review${did?" ✓":""}</b><span>${pool?(due?`${Math.min(due,10)} due · weakest first`:"10 questions from your lessons"):"Finish a lesson first"}</span></button>
     <button class="tile" data-act="gloss"><b>Glossary</b><span>Every part and term, A to Z</span></button>
   </div>
+  <section class="card m3d"><a class="next n3d" style="--cc:#1f2a36" href="3d/truck.html"><span class="eyebrow">New · 3D and animated</span><h2>See your truck work</h2><p>Spin a 3D truck, tap any system and watch it run inside. Works offline.</p><span class="go">Open</span></a>
+    <div class="g3d">${[["engine","Engine","Pistons, valves, spark"],["cooling","Cooling","Pump, thermostat, radiator"],["electrical","Starting & charging","Battery, starter, alternator"],["drivetrain","Drivetrain","Gears, driveshaft, diff"],["brakes","Brakes","Pedal to rotor, ABS"],["suspension","Steering & suspension","Arms, shocks, alignment"]].map(([k,n,d])=>`<a class="vrow" href="3d/${k}.html"><b>${n}</b><span>${d}</span></a>`).join("")}</div></section>
   ${truckCard()}
+  ${Object.keys(PHOTOS).length?`<section class="card"><h3>Real photos</h3><p class="muted">Real parts with labels on them. Tap the numbers; tap the photo to zoom in.</p><div class="phgrid">
+    ${Object.entries(PHOTOS).map(([k,P])=>`<button class="phtile" data-act="photo" data-k="${k}"><img src="${phSrc(k)}" alt="" loading="lazy"><b>${esc(P.title)}</b></button>`).join("")}</div></section>`:""}
   <section class="card"><h3>Explore the diagrams</h3><p class="muted">Tap the parts to learn where everything is. Watch the engine run.</p><div class="vis">
     ${Object.entries(PARTS).map(([k,D])=>`<button class="vrow" data-act="explore" data-k="${k}"><b>${esc(D.title)}</b><span>${Object.keys(D.p).length} parts</span></button>`).join("")}</div></section>
   ${UNITS.map(u=>{ const dn=u.lessons.filter(l=>S.done[l.id]).length; return `<section class="card unit" style="--cc:${u.c}">
@@ -2034,6 +2097,7 @@ app.addEventListener("click",e=>{ const b=e.target.closest("[data-act]"); if(!b|
   if(a==="diy") return startDiy(DIY.find(d=>d.id===b.dataset.id));
   if(a==="car") return editCar();
   if(a==="explore") return explore(b.dataset.k);
+  if(a==="photo") return photoView(b.dataset.k);
   if(a==="gloss") return glossary();
   if(a==="home"){ home(); return scrollTo(0,0); }
   if(a==="sound"){ S.sound=!S.sound; save(); return home(); } });
@@ -2044,7 +2108,7 @@ async function checkUpdate(){ if(!navigator.onLine||APP_VERSION==="dev"||!play.h
   try{ const r=await fetch("../version.json",{cache:"no-store"}); if(!r.ok) return; const v=(await r.json()).v; if(v&&v!==APP_VERSION) $('updBtn').hidden=false; }catch(e){} }
 $('updBtn').onclick=async()=>{ $('updBtn').textContent="Updating…"; try{ const reg=await navigator.serviceWorker?.getRegistration(); await reg?.update(); }catch(e){} location.reload(); };
 setTimeout(checkUpdate,1500); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); });
-window.CARS={get SES(){ return SES; }, LESSONS, ALLQ, ROLE, DIY};
+window.CARS={get SES(){ return SES; }, LESSONS, ALLQ, ROLE, DIY, PHOTOS};
 home();
 
 </script>

@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16191c"><title>Engine · Cars</title><link rel="stylesheet" href="rig.css"></head>
+<body><div class="app">
+<header><a class="back" id="back" href="../">‹ Back</a><div><h1>Engine</h1><p>How a V8 makes power</p></div></header>
+<section id="stage"><canvas id="cv"></canvas><div id="load">Loading the 3D view…</div><div class="hud" id="hud"></div><div id="tip"></div><div id="hint">Drag to turn · pinch to zoom · tap a part</div></section>
+<footer id="dock"><div class="row"><button class="btn play" id="play" aria-label="Play or pause">❚❚</button><label class="ctl" style="flex:0 1 auto">Speed <select id="slow"><option value="1">Normal</option><option value="0.5">½</option><option value="0.25">¼</option><option value="0.1">1/10</option></select></label></div><div id="mdock"></div></footer>
+<aside id="insp"><h2 id="pname"></h2><div class="sys" id="psys"></div><div id="pdesc"></div><button class="btn go openbtn" id="popen" hidden></button><table class="live" id="plive"></table><ul id="pfacts"></ul></aside>
+<aside id="tour"><div class="thead"><h2>Walkthrough</h2><div class="row"><button class="btn" id="prev" aria-label="Previous">◀</button><button class="btn" id="next">Next ▶</button><button class="btn" id="free">Free look</button></div></div><ol id="steps"></ol><p class="credits">3D: three.js (MIT). Simplified for learning; real parts vary by vehicle.</p></aside>
+</div>
+<script>{ const r=document.referrer||""; const b=document.getElementById('back'); if(/\/3d\/truck\.html/.test(r)&&!/truck\.html$/.test(location.pathname)){ b.href="truck.html"; b.textContent="‹ Truck"; } else b.textContent="‹ Cars"; }</script>
+<script src="vendor/three.min.js"></script><script src="vendor/OrbitControls.js"></script><script src="rig.js"></script><script src="engine.js"></script>
+</body></html>

@@ -174,9 +174,27 @@ code = rep(open('tools/cars/app.js', encoding='utf-8').read(), 'const APP_VERSIO
 code = rep(code, '/*DIAGRAMS*/', open('tools/cars/diagrams.js', encoding='utf-8').read(), 1)
 code = rep(code, '/*DATA*/', open('tools/cars/data.js', encoding='utf-8').read(), 1)
 code = rep(code, '/*DATA2*/', open('tools/cars/data2.js', encoding='utf-8').read(), 1)
+code = rep(code, '/*PHOTOS*/', open('tools/cars/photos.js', encoding='utf-8').read() if os.path.exists('tools/cars/photos.js') else 'const PHOTOS={};', 1)
 page = rep(page, '/*APP*/', _bk + '\n' + code, 1)
 os.makedirs('cars', exist_ok=True)
 open('cars/index.html', 'w', encoding='utf-8').write(page)
+import shutil
+# 3D system animations: tools/cars/3d/<module>.js wrapped in tpl.html; engine.html is standalone
+os.makedirs('cars/3d/vendor', exist_ok=True)
+_tpl = open('tools/cars/3d/tpl.html', encoding='utf-8').read()
+_mods = {'truck': ('Your truck in 3D', 'Tap any system to open its animation'), 'engine': ('Engine', 'How a V8 makes power'), 'brakes': ('Brakes', 'From your foot to the rotor'),
+         'drivetrain': ('Drivetrain', 'Clutch, gearbox, driveshaft, differential'), 'suspension': ('Steering and suspension', 'Front end, wheels and alignment'),
+         'cooling': ('Cooling system', 'Water pump, thermostat, radiator, fan'), 'electrical': ('Starting and charging', 'Battery, starter, alternator')}
+for _m, (_t, _s) in _mods.items():
+    if os.path.exists(f'tools/cars/3d/{_m}.js'):
+        open(f'cars/3d/{_m}.html', 'w', encoding='utf-8').write(_tpl.replace('{{TITLE}}', _t).replace('{{SUB}}', _s).replace('{{MOD}}', _m))
+for _f in os.listdir('tools/cars/3d'):
+    if _f.endswith(('.js', '.css')) or _f == 'engine.html': shutil.copyfile('tools/cars/3d/' + _f, 'cars/3d/' + _f)
+for _f in os.listdir('tools/cars/3d/vendor'): shutil.copyfile('tools/cars/3d/vendor/' + _f, 'cars/3d/vendor/' + _f)
+os.makedirs('cars/img', exist_ok=True)
+import shutil
+if os.path.isdir('tools/cars/img'):
+    for f in os.listdir('tools/cars/img'): shutil.copyfile('tools/cars/img/' + f, 'cars/img/' + f)
 print('cars/index.html', len(page), VERSION)
 
 # ---------------- Chess (lessons + play against Stockfish, not a map edition) ----------------
