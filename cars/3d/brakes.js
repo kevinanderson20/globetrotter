@@ -37,10 +37,7 @@ const K0=RIG.start({
   const bearing=add(grp(),cylX(3.2,7,32),'dark','hub'); bearing.position.x=1.5;
   /* wheel and tire (x-ray by default) */
   const wh=grp(rot); wh.position.x=-10;
-  add(wh,new THREE.CylinderGeometry(21,21,22,64,1,true).rotateZ(Math.PI/2),'chrome','tire');
-  const disc=add(wh,cylX(21,1.2,64),'chrome','tire'); disc.position.x=4;
-  const tire=add(wh,torus(27,7.5),'rubber','tire'); tire.rotation.y=Math.PI/2; tire.scale.set(1,1,1.45);
-  for(let k=0;k<6;k++){ const a=k/6*Math.PI*2, sp=add(wh,box(1.2,13,2.6),'chrome','tire'); sp.position.set(4,11*Math.cos(a),11*Math.sin(a)); sp.rotation.x=-a; }
+  PARTS.wheel(K,wh,{R:39,W:27,rim:22.5,out:-1,part:'tire'});
   /* caliper group, rotated so the pads sit up and toward the back */
   const cal=grp(); cal.rotation.x=-50*D; K.state.cal=cal;
   const sector=(ri,ro,deg)=>{ const pts=[]; for(let a=-deg;a<=deg;a+=4) pts.push([-ro*Math.sin(a*D),ro*Math.cos(a*D)]); for(let a=deg;a>=-deg;a-=4) pts.push([-ri*Math.sin(a*D),ri*Math.cos(a*D)]); return shp(pts); };
@@ -60,7 +57,7 @@ const K0=RIG.start({
   const mc=add(grp(),cylX(2.8,16,32),'alu','mc'); mc.position.set(38,Y,Z);
   const res=add(grp(),box(9,5,6),'glass','reservoir'); res.position.set(38,Y+5.2,Z); add(grp(),box(8.6,3,5.6),'fluid','reservoir').position.set(38,Y+4.4,Z);
   const cap=add(grp(),cylY(1.6,1.2,20),'black','reservoir'); cap.position.set(38,Y+8.3,Z);
-  const boost=add(grp(),cylX(11,12,48),'black','booster'); boost.position.set(53,Y,Z);
+  const boost=add(grp(),K.lathe([[0,-6],[8,-6],[10.6,-5],[11,-3],[11,-.4],[10.4,0],[11,.4],[11,3],[10.6,5],[8,6],[0,6]],64).rotateZ(Math.PI/2),'black','booster'); boost.position.set(53,Y,Z); for(let k=0;k<4;k++){ const st=add(grp(),cylX(.5,4,10),'steel','booster'); st.position.set(61.5,Y+6*Math.cos(k*Math.PI/2+.78),Z+6*Math.sin(k*Math.PI/2+.78)); }
   const rod=add(grp(),cylX(.5,10,12),'steel','pushrod'); rod.position.set(64,Y,Z); K.state.rod=rod;
   const ped=grp(); ped.position.set(71,Y+18,Z); K.state.ped=ped;
   add(ped,box(1.6,34,2.4),'steel','pedal').position.set(0,-17,0);

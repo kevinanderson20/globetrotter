@@ -8,39 +8,63 @@ function start(M){
  if(!window.THREE||!THREE.OrbitControls){ $('load').textContent='The 3D view could not load. Reopen the app while online once.'; return; }
  const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
  const stage=$('stage'), cv=$('cv');
- const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
- renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.outputEncoding=THREE.sRGBEncoding; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05; renderer.localClippingEnabled=true;
+ const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+ renderer.setClearColor(0x000000,0);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.outputEncoding=THREE.sRGBEncoding; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=.82; renderer.localClippingEnabled=true;
+ renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  const scene=new THREE.Scene();
- const camera=new THREE.PerspectiveCamera(38,1,0.3,1500);
+ const camera=new THREE.PerspectiveCamera(38,1,0.3,2000);
  camera.position.set(...M.home.p);
  const controls=new THREE.OrbitControls(camera,cv); controls.target.set(...M.home.t); controls.enableDamping=true; controls.dampingFactor=.08; controls.screenSpacePanning=true; controls.minDistance=M.minDist||4; controls.maxDistance=M.maxDist||400;
- { const env=new THREE.Scene(), bm=new THREE.MeshBasicMaterial({color:0x2a2e33,side:THREE.BackSide}); env.add(new THREE.Mesh(new THREE.BoxGeometry(60,30,60),bm));
-   const lite=(c,x,y,z,w,h,d)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:c})); m.position.set(x,y,z); env.add(m); };
-   lite(0xffffff,0,14.5,0,30,.5,16); lite(0xd8e4ff,-29.5,5,0,.5,10,30); lite(0xfff0dc,29.5,3,-10,.5,8,16); lite(0x7f8a96,0,-14.5,0,60,.5,60);
-   const pm=new THREE.PMREMGenerator(renderer); scene.environment=pm.fromScene(env,.03).texture; }
- scene.add(new THREE.HemisphereLight(0xdfe8ff,0x1a1d20,.4));
- const sun=new THREE.DirectionalLight(0xffffff,1.25); sun.position.set(30,70,45); scene.add(sun);
- const rim=new THREE.DirectionalLight(0x9ab8ff,.55); rim.position.set(-50,20,-40); scene.add(rim);
- if(M.grid!==false){ const g=new THREE.GridHelper(M.gridSize||200,40,0x2c3238,0x1d2125); g.position.y=M.gridY||0; scene.add(g); }
+ /* studio lighting: soft-box reflections from a room environment, a shadow-casting key light, cool rim */
+ const pm=new THREE.PMREMGenerator(renderer);
+ scene.environment=THREE.RoomEnvironment?pm.fromScene(new THREE.RoomEnvironment(),.04).texture:null;
+ const SZ=M.gridSize||200, GY=M.gridY||0, HT=M.home.t;
+ scene.add(new THREE.HemisphereLight(0xe8eeff,0x202326,.15));
+ const sun=new THREE.DirectionalLight(0xfff6ea,1.8); sun.position.set(HT[0]+SZ*.35,GY+SZ*.9,HT[2]+SZ*.5); sun.target.position.set(HT[0],GY,HT[2]); scene.add(sun,sun.target);
+ sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); const sc=sun.shadow.camera, hs=SZ*.42; sc.left=-hs; sc.right=hs; sc.top=hs; sc.bottom=-hs; sc.near=1; sc.far=SZ*3; sun.shadow.bias=-.0004; sun.shadow.normalBias=SZ*.0006; sun.shadow.radius=4;
+ const rim=new THREE.DirectionalLight(0xa8c4ff,.6); rim.position.set(HT[0]-SZ*.5,GY+SZ*.3,HT[2]-SZ*.4); scene.add(rim);
+ /* procedural surface textures (cast grain, brushed metal, fine grain), drawn once */
+ const TX={};
+ const mkTex=(kind)=>{ if(TX[kind]) return TX[kind]; const n=256, c=document.createElement('canvas'); c.width=c.height=n; const g=c.getContext('2d'); g.fillStyle='#808080'; g.fillRect(0,0,n,n);
+   if(kind==='brushed'){ for(let k=0;k<1400;k++){ const y=Math.random()*n, a=Math.random()*.22; g.fillStyle=Math.random()<.5?`rgba(255,255,255,${a})`:`rgba(0,0,0,${a})`; g.fillRect(0,y,n,Math.random()*1.4+.3); } }
+   else { const big=kind==='cast'; const img=g.getImageData(0,0,n,n), d=img.data; for(let k=0;k<d.length;k+=4){ const v=128+(Math.random()-.5)*(big?120:60); d[k]=d[k+1]=d[k+2]=v; } g.putImageData(img,0,0);
+     if(big){ for(let k=0;k<900;k++){ g.fillStyle=`rgba(${Math.random()<.5?0:255},${Math.random()<.5?0:255},${Math.random()<.5?0:255},0)`; const v=Math.random()<.5?40:220; g.fillStyle=`rgba(${v},${v},${v},.18)`; g.beginPath(); g.arc(Math.random()*n,Math.random()*n,Math.random()*3+.5,0,7); g.fill(); } } }
+   const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(kind==='brushed'?1:3,kind==='brushed'?1:3); t.anisotropy=4; return TX[kind]=t; };
+ /* floor: soft-edged studio floor that catches shadows */
+ if(M.grid!==false){ const fc=document.createElement('canvas'); fc.width=fc.height=256; const fg=fc.getContext('2d'), gr=fg.createRadialGradient(128,128,10,128,128,128); gr.addColorStop(0,'#fff'); gr.addColorStop(.55,'#aaa'); gr.addColorStop(1,'#000'); fg.fillStyle=gr; fg.fillRect(0,0,256,256);
+   const fl=new THREE.Mesh(new THREE.CircleGeometry(SZ*.75,64),new THREE.MeshStandardMaterial({color:0x07080a,roughness:1,metalness:0,envMapIntensity:.1,alphaMap:new THREE.CanvasTexture(fc),transparent:true,depthWrite:false}));
+   fl.rotation.x=-Math.PI/2; fl.position.set(HT[0],GY-.02,HT[2]); fl.receiveShadow=true; fl.renderOrder=-2; scene.add(fl);
+   const sh=new THREE.Mesh(new THREE.CircleGeometry(SZ*.75,64),new THREE.ShadowMaterial({opacity:.55,depthWrite:false})); sh.rotation.x=-Math.PI/2; sh.position.set(HT[0],GY,HT[2]); sh.receiveShadow=true; sh.renderOrder=-1; scene.add(sh); }
 
  const MD={
-  alu:{color:0xb9c0c6,metalness:.55,roughness:.45}, iron:{color:0x8d9399,metalness:.6,roughness:.55}, steel:{color:0xaab2b9,metalness:.95,roughness:.28},
-  dark:{color:0x5a6168,metalness:.85,roughness:.4}, black:{color:0x24272b,metalness:.4,roughness:.6}, rubber:{color:0x15171a,metalness:0,roughness:.85},
-  paint:{color:0x7d1d22,metalness:.4,roughness:.4}, red:{color:0xb3262c,metalness:.3,roughness:.45}, blue:{color:0x2f6fb5,metalness:.4,roughness:.4},
-  yellow:{color:0xd9a520,metalness:.3,roughness:.5}, green:{color:0x2e8b57,metalness:.3,roughness:.5}, copper:{color:0xb8733a,metalness:.9,roughness:.35},
-  brass:{color:0xc9a55a,metalness:.9,roughness:.3}, plastic:{color:0x2d3135,metalness:.1,roughness:.55}, white:{color:0xf2f2f2,metalness:0,roughness:.5},
-  glass:{color:0x9fb7c9,metalness:.1,roughness:.1,transparent:true,opacity:.25}, fluid:{color:0xd8b04a,metalness:.1,roughness:.2,transparent:true,opacity:.55},
-  coolant:{color:0x2fd06a,metalness:.1,roughness:.2,transparent:true,opacity:.5}, pad:{color:0x5b4a3a,metalness:.2,roughness:.9}, frame:{color:0x2c2f33,metalness:.6,roughness:.5},
-  body:{color:0x8fa4b8,metalness:.3,roughness:.4,transparent:true,opacity:.14}, spring:{color:0x4a7fb0,metalness:.6,roughness:.35}, chrome:{color:0xdde3e8,metalness:1,roughness:.15}};
+  alu:{color:0x868b90,metalness:.85,roughness:.52,tex:'cast',bump:.35}, iron:{color:0x55585b,metalness:.6,roughness:.7,tex:'cast',bump:.7}, steel:{color:0xc9cdd1,metalness:1,roughness:.26,tex:'brushed',bump:.08},
+  dark:{color:0x4c5157,metalness:.7,roughness:.5,tex:'cast',bump:.4}, black:{color:0x1e2124,metalness:.3,roughness:.55,tex:'fine',bump:.15}, rubber:{color:0x141618,metalness:0,roughness:.9,tex:'fine',bump:.3},
+  paint:{color:0x6e1418,metalness:.5,roughness:.32,clearcoat:1,clearcoatRoughness:.08}, red:{color:0xb0201f,metalness:.25,roughness:.4,clearcoat:.6,clearcoatRoughness:.2}, blue:{color:0x2f6fb5,metalness:.4,roughness:.4},
+  yellow:{color:0xd6a11c,metalness:.25,roughness:.45}, green:{color:0x2e8b57,metalness:.3,roughness:.5}, copper:{color:0xc47a45,metalness:1,roughness:.3,tex:'brushed',bump:.05},
+  brass:{color:0xcfae62,metalness:1,roughness:.28}, plastic:{color:0x26292d,metalness:0,roughness:.6,tex:'fine',bump:.12}, white:{color:0xeeeeee,metalness:0,roughness:.35},
+  glass:{color:0x9fb7c9,metalness:.1,roughness:.05,transparent:true,opacity:.22}, fluid:{color:0xd8b04a,metalness:.1,roughness:.2,transparent:true,opacity:.55},
+  coolant:{color:0xe0508a,metalness:.1,roughness:.2,transparent:true,opacity:.55}, pad:{color:0x4b3f35,metalness:.15,roughness:.95,tex:'cast',bump:.8}, frame:{color:0x1f2225,metalness:.55,roughness:.55,tex:'cast',bump:.3},
+  body:{color:0x8fa4b8,metalness:.3,roughness:.4,transparent:true,opacity:.14}, spring:{color:0x3d6fa6,metalness:.6,roughness:.35,clearcoat:.5}, chrome:{color:0xe8ecef,metalness:1,roughness:.1}, rust:{color:0x3a2a20,metalness:.35,roughness:.85,tex:'cast',bump:.9}, wrinkle:{color:0x0b0c0d,metalness:.2,roughness:.7,tex:'cast',bump:1.2},
+  ceramic:{color:0xf1efe8,metalness:0,roughness:.25}, cerdark:{color:0x3a3d40,metalness:.2,roughness:.6}};
  const SHELL=new Set(M.shells||[]);
  const parts=[];
- function add(par,geo,mk,part,idx=-1,opt={}){ const d=typeof mk==="string"?MD[mk]:mk; const mat=new THREE.MeshStandardMaterial({...d}); if(SHELL.has(part)||opt.double) mat.side=THREE.DoubleSide;
-   const m=new THREE.Mesh(geo,mat); m.userData={part,idx,op:mat.opacity,tr:!!mat.transparent,glow:0}; par.add(m); if(part) parts.push(m); return m; }
+ function add(par,geo,mk,part,idx=-1,opt={}){ const d0=typeof mk==="string"?MD[mk]:mk, {tex,bump,...d}=d0; const mat=d.clearcoat?new THREE.MeshPhysicalMaterial({...d}):new THREE.MeshStandardMaterial({...d}); if(SHELL.has(part)||opt.double) mat.side=THREE.DoubleSide;
+   if(tex){ const t=mkTex(tex); mat.bumpMap=t; mat.bumpScale=(bump||.2)*.02; mat.roughnessMap=t; }
+   mat.envMapIntensity=d.envMapIntensity!==undefined?d.envMapIntensity:((d.metalness||0)>.5?.4:.2); const m=new THREE.Mesh(geo,mat); m.castShadow=!mat.transparent&&!SHELL.has(part); m.receiveShadow=true; m.userData={part,idx,op:mat.opacity,tr:!!mat.transparent,glow:0}; par.add(m); if(part) parts.push(m); return m; }
  const grp=(par=scene)=>{ const g=new THREE.Group(); par.add(g); return g; };
- const cylX=(r,len,seg=36,r2=r)=>{ const g=new THREE.CylinderGeometry(r2,r,len,seg); g.rotateZ(Math.PI/2); return g; };
- const cylY=(r,len,seg=36,r2=r)=>new THREE.CylinderGeometry(r2,r,len,seg);
- const cylZ=(r,len,seg=36,r2=r)=>{ const g=new THREE.CylinderGeometry(r2,r,len,seg); g.rotateX(Math.PI/2); return g; };
- const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+ const cylX=(r,len,seg=48,r2=r)=>{ const g=new THREE.CylinderGeometry(r2,r,len,seg); g.rotateZ(Math.PI/2); return g; };
+ const cylY=(r,len,seg=48,r2=r)=>new THREE.CylinderGeometry(r2,r,len,seg);
+ const cylZ=(r,len,seg=48,r2=r)=>{ const g=new THREE.CylinderGeometry(r2,r,len,seg); g.rotateX(Math.PI/2); return g; };
+ const box=(w,h,d,r)=>{ const mn=Math.min(w,h,d); r=Math.min(r===undefined?mn*.14:r,mn*.45); return r>0&&THREE.RoundedBoxGeometry?new THREE.RoundedBoxGeometry(w,h,d,3,r):new THREE.BoxGeometry(w,h,d); };
+ // lathe from a [radius, height] profile, around Y
+ const lathe=(pr,seg=48)=>new THREE.LatheGeometry(pr.map(([r,y])=>new THREE.Vector2(Math.max(r,0.0001),y)),seg);
+ // chamfered cylinder along Y
+ const cylC=(r,len,ch,seg=48)=>{ ch=ch===undefined?Math.min(r,len)*.12:ch; return lathe([[0,-len/2],[r-ch,-len/2],[r,-len/2+ch],[r,len/2-ch],[r-ch,len/2],[0,len/2]],seg); };
+ // hex bolt head (+ washer) along Y
+ const boltG=(s=1)=>{ const g=new THREE.CylinderGeometry(s,s,s*.7,6); g.translate(0,s*.35,0); return g; };
+ // coil spring along Y, centred
+ const helixG=(r,len,turns,wire)=>{ class H extends THREE.Curve{ getPoint(t,o=new THREE.Vector3()){ const a=t*Math.PI*2*turns; return o.set(r*Math.cos(a),(t-.5)*len,r*Math.sin(a)); } } return new THREE.TubeGeometry(new H(),Math.round(turns*28),wire,8,false); };
  const shp=pts=>{ const s=new THREE.Shape(); pts.forEach(([a,b],i)=>i?s.lineTo(a,b):s.moveTo(a,b)); return s; };
  const hole=(x,y,r)=>{ const p=new THREE.Path(); p.absarc(x,y,r,0,Math.PI*2,true); return p; };
  // extrude a shape along X (shape in the YZ plane, as y=up, x=z)
@@ -55,13 +79,13 @@ function start(M){
    step(dist){ const du=dist/this.len; for(let k=0;k<this.u.length;k++) this.u[k]=((this.u[k]+du)%1+1)%1; this.place(); }
    place(){ const l=this.lut, N=l.length-1; this.u.forEach((u,k)=>{ const f=u*N, a=Math.floor(f), b=Math.min(a+1,N); dummy.position.lerpVectors(l[a],l[b],f-a); dummy.scale.setScalar(1); dummy.updateMatrix(); this.im.setMatrixAt(k,dummy.matrix); }); this.im.instanceMatrix.needsUpdate=true; }
    color(c){ this.mat.color.set(c); } }
- const K={THREE,scene,camera,controls,renderer,V3,D,MD,add,grp,cylX,cylY,cylZ,box,shp,hole,exX,exZ,gearShape,tube,torus,Flow,state:{},parts,sel:null,hl:[],iso:null,xray:!!M.xrayDefault,refresh:null,select:null,fly:null,$,warn:null};
+ const K={THREE,scene,camera,controls,renderer,V3,D,MD,add,grp,cylX,cylY,cylZ,box,lathe,cylC,boltG,helixG,mkTex,sun,shp,hole,exX,exZ,gearShape,tube,torus,Flow,state:{},parts,sel:null,hl:[],iso:null,xray:!!M.xrayDefault,refresh:null,select:null,fly:null,$,warn:null};
 
  /* ---------- view: solid / x-ray ---------- */
  const match=(u,s)=>s&&u.part===s.part&&(s.idx<0||u.idx===s.idx);
  function refresh(){ for(const m of parts){ const u=m.userData, mt=m.material, out=K.iso&&!K.iso.has(u.part); let op=u.op, tr=u.tr;
      if(out){ op=.05; tr=true; } else if(SHELL.has(u.part)&&K.xray){ op=.12; tr=true; }
-     if(mt.transparent!==tr) mt.needsUpdate=true; mt.opacity=op; mt.transparent=tr; mt.depthWrite=!tr;
+     if(mt.transparent!==tr) mt.needsUpdate=true; mt.opacity=op; mt.transparent=tr; mt.depthWrite=!tr; m.castShadow=!tr&&!SHELL.has(u.part);
      const s=match(u,K.sel), h=K.hl.some(x=>match(u,x)); u.glow=s?1:h?2:0; if(!u.ownEmissive){ mt.emissive.setHex(u.glow?0xffa31a:0); mt.emissiveIntensity=s?.6:.4; } }
    document.querySelectorAll('#vmode button').forEach(b=>b.classList.toggle('on',(b.dataset.m==='xray')===K.xray)); }
  K.refresh=refresh;
@@ -139,6 +163,6 @@ function start(M){
    controls.update(); renderer.render(scene,camera); if(K.sel) updateLive(); doHover(); requestAnimationFrame(frame); }
  goStep(0,true); $('load').remove(); resize(); requestAnimationFrame(frame);
  addEventListener('keydown',e=>{ if(e.target.closest('input,select')) return; if(e.key===' '){ e.preventDefault(); K.playing=!K.playing; setPlay(); } else if(e.key===']') goStep(step+1); else if(e.key==='[') goStep(step-1); else if(e.key==='Escape') select(null); });
- return K; }
+ window.RIGK=K; return K; }
 return {start,D};
 })();

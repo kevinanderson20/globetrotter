@@ -39,11 +39,8 @@ RIG.start({
  build(K){ const {add,grp,cylX,cylY,cylZ,box,exZ,exX,gearShape,THREE}=K; const S=K.state;
   const gearZ=(par,r,w,mk,part)=>add(par,exZ(gearShape(r-.28,r+.18,Math.max(10,Math.round(r*5.2)),.85),w,8),mk,part);
   /* engine and clutch */
-  const eng=add(grp(),box(34,30,36),'alu','engine'); eng.position.set(0,6,80);
-  add(grp(),box(30,6,30),'iron','engine').position.set(0,24,80);
+  const E=PARTS.v8(K,grp(),{scale:.62,part:()=>'engine'}); E.root.position.set(0,0,78); S.ePul=[E.crank,E.wp,E.alt,E.idl];
   S.crank=grp(); S.crank.position.set(0,0,0);
-  const pul=add(S.crank,cylZ(5.5,3,32),'dark','engine'); pul.position.z=99.5;
-  for(let k=0;k<6;k++){ const m=add(S.crank,box(1,3,3.2),'dark','engine'); m.position.set(4.2*Math.cos(k),4.2*Math.sin(k),99.5); }
   const fw=add(S.crank,exZ(gearShape(14,14.6,90,.9),2.2,6),'iron','flywheel'); fw.position.z=60;
   S.pp=grp(S.crank); add(S.pp,cylZ(13,2,48),'steel','clutch').position.z=0; S.pp.position.z=54.6;
   for(let k=0;k<12;k++){ const f=add(S.pp,box(.8,7,.4),'steel','clutch'); f.position.set(6*Math.cos(k/12*Math.PI*2),6*Math.sin(k/12*Math.PI*2),-1.4); f.rotation.z=k/12*Math.PI*2+Math.PI/2; }
@@ -83,7 +80,7 @@ RIG.start({
   add(S.car,cylY(.6,12,12),'steel','spider');
   S.sp=[]; for(const s of[-1,1]){ const g=grp(S.car); g.position.y=s*4.2; add(g,cylY(2.6,1.6,18,1.4).rotateX(s<0?Math.PI:0),'steel','spider'); S.sp.push(g); }
   S.side={}; for(const s of[-1,1]){ const g=grp(); g.position.set(s*3.2,AY,AZ); add(g,cylX(3.4,1.6,20,2).rotateZ(s<0?Math.PI:0),'chrome','side'); add(g,cylX(1.1,52,14),'steel','axle').position.x=s*27; S.side[s]=g; }
-  S.wh={}; for(const s of[-1,1]){ const w=grp(); w.position.set(s*60,AY,AZ); add(w,new THREE.TorusGeometry(30,9,16,48).rotateY(Math.PI/2),'rubber','wheel'); add(w,cylX(21,16,40),'chrome','wheel'); for(let k=0;k<6;k++){ const sp=add(w,box(17,3,3),'black','wheel'); sp.rotation.x=k/6*Math.PI*2; sp.position.set(0,0,0); } S.wh[s]=w; }
+  S.wh={}; for(const s of[-1,1]){ const W=PARTS.wheel(K,grp(),{R:39,W:26,rim:24,out:s,part:'wheel'}); W.g.position.set(s*60,AY,AZ); S.wh[s]=W.g; }
   S.idler=S.id;
  },
  bindDock(K){ const $=K.$;
@@ -110,7 +107,7 @@ RIG.start({
   const want=COLT[T.gear]; for(const c of['A','B','C']){ const tgt=want&&want[0]===c?want[1]:0; T.collar[c]+=(tgt-T.collar[c])*Math.min(1,dt*8); S.col[c].position.z=COL[c]+T.collar[c]*1.7; }
   // visual angles
   const A=T.a; A.eng+=wE*dt*VS; A.in+=T.wIn*dt*VS; A.cs+=wCs*dt*VS; A.out=(A.out||0)+wOut*dt*VS;
-  S.crank.rotation.z=A.eng; S.inS.rotation.z=A.in; S.cs.rotation.z=A.cs; S.outS.rotation.z=A.out;
+  S.crank.rotation.z=A.eng; S.ePul.forEach((p,k)=>p.rotation.z=A.eng*[1,1.2,2.6,2.4][k]); S.inS.rotation.z=A.in; S.cs.rotation.z=A.cs; S.outS.rotation.z=A.out;
   for(const g of[1,2,3,5]){ const w=-wCs*PAIRS[g][1]/PAIRS[g][0]; T.gearAng[g]=(T.gearAng[g]||0)+w*dt*VS; S.free[g].rotation.z=T.gear===g?A.out:T.gearAng[g]; }
   const wId=-wCs*RRC/RID; A.id+=wId*dt*VS; S.id.rotation.z=A.id; const wR=-wId*RID/RRM; T.gearAng.R=(T.gearAng.R||0)+wR*dt*VS; S.free.R.rotation.z=T.gear==='R'?A.out:T.gearAng.R;
   S.pp.position.z=54.6+T.clutch*.9;

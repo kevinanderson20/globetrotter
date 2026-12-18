@@ -34,10 +34,10 @@ RIG.start({
   <label class="ctl">Camber <input type="range" id="cam" min="-30" max="30" value="0"><span class="val" id="camv">0.0°</span></label>
   <label class="ctl">Toe <input type="range" id="toe" min="-30" max="30" value="0"><span class="val" id="toev">0.0°</span></label>`,
  build(K){ const {add,grp,cylX,cylY,cylZ,box,tube,THREE,V3}=K, S=K.state; const UP=V3(0,1,0);
-  S.bar=(par,r,mk,part)=>add(par,cylY(r,1,14),mk,part);
+  S.bar=(par,r,mk,part)=>add(par,cylY(r,1,24),mk,part);
   S.setBar=(m,a,b)=>{ const d=b.clone().sub(a), l=d.length(); m.position.copy(a).add(b).multiplyScalar(.5); m.scale.set(1,l,1); m.quaternion.setFromUnitVectors(UP,d.normalize()); };
   /* road strips */
-  S.road=[]; for(const s of[-1,1]){ const im=new THREE.InstancedMesh(box(30,1.5,10),new THREE.MeshStandardMaterial({color:0x3a3f45,roughness:.9}),40); K.scene.add(im); S.road.push(im); }
+  S.road=[]; for(const s of[-1,1]){ const im=new THREE.InstancedMesh(box(30,1.5,10),new THREE.MeshStandardMaterial({color:0x26292c,roughness:.95,envMapIntensity:.2}),40); K.scene.add(im); S.road.push(im); }
   /* frame (moves with the body) */
   S.fr=grp(); for(const s of[-1,1]){ add(S.fr,box(8,12,110),'frame','frame').position.set(s*42,31,-30); add(S.fr,box(12,16,14),'frame','frame').position.set(s*50,40,0); }
   add(S.fr,box(76,14,16),'frame','frame').position.set(0,-10,0);
@@ -51,13 +51,13 @@ RIG.start({
   /* corners */
   S.c=[-1,1].map((s,i)=>{ const C={s};
    C.kn=grp(); // knuckle at the steering axis, follows the wheel
-   add(C.kn,box(6,40,8),'iron','knuckle').position.set(0,3,0);
-   add(C.kn,box(4,4,16),'iron','knuckle').position.set(0,-6,-8);
+   const ks=K.shp([[-3.5,-17],[3.5,-17],[5,-6],[6,6],[3.5,20],[3,24.5],[-3,24.5],[-3.5,20],[-4.5,8],[-4.5,-3],[-14,-4.5],[-17.5,-6.5],[-17,-8.5],[-13,-9],[-4,-10.5]]);
+   const kg=new THREE.ExtrudeGeometry(ks,{depth:5,bevelEnabled:true,bevelThickness:.8,bevelSize:.8,bevelSegments:2}); kg.translate(0,0,-2.5); kg.rotateY(-Math.PI/2); add(C.kn,kg,'iron','knuckle');
+   add(C.kn,K.cylC(4.5,7),'iron','knuckle').rotation.z=Math.PI/2;
    C.hub=grp(C.kn); C.hub.position.x=s*12;
-   add(C.hub,cylX(17,2.6,40),'iron','hub').position.x=-s*4; add(C.hub,cylX(6,8,24),'steel','hub');
-   add(C.kn,box(6,12,12),'red','hub').position.set(s*7,10,-12);
-   C.spin=grp(C.hub); add(C.spin,new THREE.TorusGeometry(TR-8,8.5,16,48).rotateY(Math.PI/2).scale(1.35,1,1),'rubber','tire'); add(C.spin,cylX(24,22,40),'chrome','tire');
-   for(let k=0;k<6;k++){ const sp=add(C.spin,box(2,40,4),'black','tire'); sp.rotation.x=k/6*Math.PI; sp.position.x=s*8; }
+   for(const dx of[-1.6,1.6]) add(C.hub,K.cylC(17,1.1,.3,64),'iron','hub').rotation.z=Math.PI/2, C.hub.children[C.hub.children.length-1].position.x=-s*4+dx; for(let k=0;k<30;k++){ const v=add(C.hub,box(2.2,6,.8,.2),'iron','hub'); const a=k/30*Math.PI*2; v.position.set(-s*4,12.5*Math.cos(a),12.5*Math.sin(a)); v.rotation.x=-a; } add(C.hub,K.cylC(9,5),'iron','hub').rotation.z=Math.PI/2; C.hub.children[C.hub.children.length-1].position.x=-s*1.5; add(C.hub,cylX(6,8,32),'steel','hub');
+   add(C.kn,box(6,14,12,2),'red','hub').position.set(s*7,10,-12); add(C.kn,box(3,9,4,1),'red','hub').position.set(s*11,12,-12);
+   const WH=PARTS.wheel(K,C.hub,{R:TR,W:27,rim:23,out:s,part:'tire'}); C.spin=WH.spin;
    C.lcaF=S.bar(K.scene,2.2,'iron','lca'); C.lcaB=S.bar(K.scene,2.2,'iron','lca'); C.ucaF=S.bar(K.scene,1.7,'iron','uca'); C.ucaB=S.bar(K.scene,1.7,'iron','uca');
    C.bjU=add(K.scene,new THREE.SphereGeometry(2.6,16,12),'dark','ball'); C.bjL=add(K.scene,new THREE.SphereGeometry(3,16,12),'dark','ball');
    C.bush=[0,1,2,3].map(()=>add(K.scene,cylZ(2.8,5,16),'rubber','bushing'));

@@ -23,47 +23,41 @@ const T={load:1,temp:20,open:0,lvl:1,fault:'',heat:false,fan:0,fspin:0,belt:0,fl
 const LOAD=[{n:'Idle',q:1.2,air:0,rpm:.45},{n:'City',q:2.2,air:.25,rpm:.7},{n:'Highway',q:3.0,air:.8,rpm:1},{n:'Towing',q:4.4,air:.65,rpm:1}];
 const lerpC=(a,b,t)=>{ const A=new THREE.Color(a),B=new THREE.Color(b); return A.lerp(B,Math.max(0,Math.min(1,t))); };
 const tcol=t=>t<60?lerpC(0x3aa0ff,0x45e0c0,(t-20)/40):t<100?lerpC(0x45e0c0,0xffb020,(t-60)/40):lerpC(0xffb020,0xff3b2f,(t-100)/25);
-const ENG=[[0,-4,30],[14,-8,22],[18,-4,-4],[18,2,-26],[10,16,-26],[6,20,0],[2,22,22],[0,24,30]];
-const UH=[[0,26,32],[6,30,44],[18,34,58],[26,32,70]];
-const LH=[[-26,-24,70],[-22,-22,56],[-10,-14,44],[-2,-6,36],[0,-4,32]];
-const BYP=[[0,24,30],[2,14,35],[1,4,35],[0,-4,32]];
-const HH=[[-6,20,-26],[-14,22,-44],[-22,16,-58],[-22,4,-60],[-16,-2,-44],[-10,-6,0],[-4,-6,32]];
+const ENG=[[0,1.7,26],[12,-4,18],[16,0,-4],[16,6,-20],[10,16,-22],[6,20,0],[2,19,16],[0,17,22]];
+const UH=[[0,19.5,23],[4,24,36],[16,31,56],[26,33,70]];
+const LH=[[-26,-24,70],[-22,-22,56],[-12,-12,42],[-6,-2,32],[-3,1.7,28]];
+const BYP=[[0,17,22],[3,12,25.5],[3,6,26.5],[0,1.7,27]];
+const HH=[[-6,16,-20],[-14,20,-44],[-22,16,-58],[-22,4,-60],[-16,-2,-44],[-10,-6,0],[-4,-1,26]];
 RIG.start({
- home:{p:[190,120,200],t:[0,4,18]}, minDist:20, maxDist:600, gridY:-40, gridSize:300, xrayDefault:true, shells:['block','head','shroud','pump','radiator'], info:INFO,
+ home:{p:[190,120,200],t:[0,4,18]}, minDist:20, maxDist:600, gridY:-30, gridSize:300, xrayDefault:true, shells:['block','head','shroud','pump','radiator'], info:INFO,
  intro:"Start it cold and watch the coolant warm up. Tap any part to see what it does.",
  dock:`<div class="seg" id="lsel">${LOAD.map((l,i)=>`<button data-l="${i}"${i===1?' class="on"':''}>${l.n}</button>`).join('')}</div>
   <div class="faults"><span class="lab">Try:</span><button class="btn" id="fheat">Heater on</button><button class="btn" id="fcold">Cold start</button></div>
   <div class="faults"><span class="lab">Faults:</span><button class="btn warnbtn" data-f="closed">Thermostat stuck shut</button><button class="btn warnbtn" data-f="open">Stuck open</button><button class="btn warnbtn" data-f="fan">Fan clutch dead</button><button class="btn warnbtn" data-f="leak">Leak</button></div>`,
  build(K){ const {add,grp,cylX,cylY,cylZ,box,tube,THREE,V3}=K, S=K.state;
-  /* engine (V8-ish): block + two heads */
-  add(grp(),box(34,26,60),'iron','block').position.set(0,-2,-2);
-  for(const s of[-1,1]){ const h=add(grp(),box(16,12,58),'alu','head'); h.position.set(s*18,16,-2); h.rotation.z=-s*.5; }
-  add(grp(),box(14,6,54),'dark','block').position.set(0,24,-2);
-  /* water pump on the front, impeller inside */
-  add(grp(),cylZ(7,6,28),'alu','pump').position.set(0,-4,32);
-  S.imp=grp(); S.imp.position.set(0,-4,32); for(let k=0;k<6;k++){ const v=add(S.imp,box(1,5.5,4),'steel','pump'); v.rotation.z=k/6*Math.PI*2; v.position.set(Math.cos(k/6*Math.PI*2+Math.PI/2)*-2.6,Math.sin(k/6*Math.PI*2+Math.PI/2)*2.6,0); }
-  S.pul=grp(); S.pul.position.set(0,-4,37); add(S.pul,cylZ(6,2.6,28),'black','belt'); add(S.pul,box(1,10,2.8),'steel','belt');
-  S.crank=grp(); S.crank.position.set(0,-24,36); add(S.crank,cylZ(8,3,28),'black','belt'); add(S.crank,box(1.2,14,3.2),'steel','belt');
-  add(grp(),tube([[6,-4,37],[8.2,-24,37]],.9,10),'rubber','belt'); add(grp(),tube([[-6,-4,37],[-8.2,-24,37]],.9,10),'rubber','belt');
+  /* engine: detailed V8 exterior with its belt-driven water pump */
+  const pmap={wpump:'pump',belt:'belt',crank:'belt',alt:'belt',head:'head',vcover:'head'};
+  const E=PARTS.v8(K,grp(),{scale:.9,part:k=>pmap[k]||'block'}); E.root.position.set(0,-10,0); S.E=E;
+  S.imp=grp(); S.imp.position.set(0,1.7,26.6); for(let k=0;k<6;k++){ const v=add(S.imp,box(.8,3.6,2.4,.2),'steel','pump'); const a=k/6*Math.PI*2; v.rotation.z=a; v.position.set(-Math.sin(a)*1.8,Math.cos(a)*1.8,0); }
   /* thermostat housing + valve */
-  add(grp(),cylY(4.5,6,24),'alu','thermostat').position.set(0,24,30);
-  S.valve=add(grp(),cylY(3.6,1,24),'brass','thermostat'); S.valve.position.set(0,24,30);
-  add(grp(),cylY(1.5,6,12),'brass','thermostat').position.set(0,21,30);
-  add(grp(),cylY(1.2,4,12),'brass','sensor').position.set(6,25,27);
+  add(grp(),cylY(3.6,4.5,32),'alu','thermostat').position.set(0,18,22); add(grp(),K.cylC(4.2,1.2),'alu','thermostat').position.set(0,20.6,22); for(const x of[-3,3]) add(grp(),K.boltG(.45),'steel','thermostat').position.set(x,21.2,22);
+  S.valve=add(grp(),cylY(3.6,1,24),'brass','thermostat'); S.valve.position.set(0,17,22);
+  add(grp(),cylY(1.2,4,12),'brass','thermostat').position.set(0,15,22);
+  add(grp(),cylY(1,3.5,12),'brass','sensor').position.set(5,19,19); add(grp(),box(2.4,2,2.4,.4),'black','sensor').position.set(5,21.6,19);
   /* hoses */
   add(grp(),tube(UH,2.1,40),'rubber','uhose'); add(grp(),tube(LH,2.1,40),'rubber','lhose');
   add(grp(),tube(BYP,1.2,30),'rubber','bypass');
   add(grp(),tube(HH.slice(0,4),1.2,40),'rubber','hhose'); add(grp(),tube(HH.slice(3),1.2,50),'rubber','hhose');
   /* radiator */
   const R=grp(); R.position.set(0,4,74);
-  add(R,box(62,6,7),'black','radiator').position.set(0,30,0); add(R,box(62,6,7),'black','radiator').position.set(0,-30,0);
-  add(R,box(56,54,4),{color:0x8c96a0,metalness:.5,roughness:.6,transparent:true,opacity:.55},'radiator');
+  add(R,box(62,6,7,1.5),'plastic','radiator').position.set(0,30,0); add(R,box(62,6,7,1.5),'plastic','radiator').position.set(0,-30,0); add(R,cylX(2.4,4,20),'plastic','radiator').position.set(31,28,-2); add(R,cylX(2.4,4,20),'plastic','radiator').position.set(-31,-28,-2);
+  add(R,box(56,54,4,.2),{color:0x3d4246,metalness:.6,roughness:.55,tex:'brushed',bump:1,transparent:true,opacity:.6},'radiator');
   for(let i=0;i<14;i++) add(R,box(1.1,54,3),'alu','radiator').position.set(-26+i*4,0,0);
   S.cap=add(R,cylY(3,3,20),'chrome','cap'); S.cap.position.set(18,34.5,0);
   /* shroud + fan */
   const sh=add(grp(),new THREE.CylinderGeometry(26,26,10,40,1,true).rotateX(Math.PI/2),'plastic','shroud'); sh.position.set(0,2,66);
   S.fan=grp(); S.fan.position.set(0,2,62); add(S.fan,cylZ(5,8,20),'alu','fan');
-  for(let k=0;k<7;k++){ const b=add(S.fan,box(5,21,.8),'yellow','fan'); const a=k/7*Math.PI*2; b.position.set(Math.cos(a)*12,Math.sin(a)*12,0); b.rotation.z=a-Math.PI/2; b.rotation.y=.4; }
+  for(let k=0;k<7;k++){ const b=add(S.fan,box(5.5,20,.6,.25),'plastic','fan'); const a=k/7*Math.PI*2; b.position.set(Math.cos(a)*12,Math.sin(a)*12,0); b.rotation.z=a-Math.PI/2; b.rotation.y=.4; }
   add(grp(),cylZ(1.4,26,12),'steel','fan').position.set(0,2,48);
   /* reservoir */
   add(grp(),box(10,16,12),{color:0xeef2f5,metalness:0,roughness:.3,transparent:true,opacity:.45},'reservoir').position.set(-38,18,56);
@@ -106,9 +100,9 @@ RIG.start({
   [S.fl.eng,S.fl.up,S.fl.by,S.fl.ht].forEach(f=>f.color(tc)); S.fl.lo.color(cool); S.fl.rad.forEach(f=>f.color(lerpC(tc.getHex(),cool.getHex(),.5)));
   const visible=T.lvl>.2; Object.values(S.fl).flat().forEach(f=>f.im.visible=visible); S.fl.eng.im.visible=true;
   S.fl.eng.im.count=Math.max(4,Math.round(30*T.lvl));
-  S.imp.rotation.z-=L.rpm*30*dt; S.pul.rotation.z-=L.rpm*30*dt; S.crank.rotation.z-=L.rpm*24*dt;
+  S.imp.rotation.z-=L.rpm*30*dt; S.E.wp.rotation.z-=L.rpm*30*dt; S.E.crank.rotation.z-=L.rpm*24*dt; S.E.alt.rotation.z-=L.rpm*60*dt; S.E.idl.rotation.z-=L.rpm*55*dt;
   T.fspin+=T.fan*L.rpm*22*dt; S.fan.rotation.z=-T.fspin;
-  S.valve.position.y=24-T.open*3.5;
+  S.valve.position.y=17-T.open*3;
   S.res.scale.y=1; S.res.position.set(-38,10.5+T.lvl*6+Math.max(0,T.temp-60)/80*3,56); S.res.scale.y=Math.max(.2,T.lvl*12+(T.temp-20)/20);
   S.res.material.color.copy(tc);
   T.drop=drop;
@@ -127,7 +121,7 @@ RIG.start({
  steps:[
   {t:"Why engines need cooling",cam:[190,120,200],tgt:[0,4,18],body:["Burning fuel makes far more heat than motion. The cooling system carries that heat from the engine to the radiator, where air takes it away.","Coolant (antifreeze mixed with water) is the yellow-to-red dots. Color shows its temperature."],set:()=>{ T.fault=''; T.load=1; T.heat=false; }},
   {t:"Cold start: thermostat shut",cam:[90,70,110],tgt:[0,14,24],hl:["thermostat","bypass"],body:["When cold, the thermostat stays shut so coolant only loops through the engine and the bypass. The engine warms up fast, which cuts wear and fuel use.","Watch the radiator hoses: no flow yet."],set:()=>{ T.temp=20; T.open=0; T.lvl=1; T.fault=''; }},
-  {t:"The water pump",cam:[60,10,90],tgt:[0,-6,32],hl:["pump","belt"],body:["The belt spins the water pump's impeller, which flings coolant through the block and heads.","A leaking pump drips from a small 'weep hole' under the pulley. A growl or wobbly pulley means the bearing is going."]},
+  {t:"The water pump",cam:[60,20,95],tgt:[0,2,27],hl:["pump","belt"],body:["The belt spins the water pump's impeller, which flings coolant through the block and heads.","A leaking pump drips from a small 'weep hole' under the pulley. A growl or wobbly pulley means the bearing is going."]},
   {t:"Thermostat opens",cam:[90,70,110],tgt:[0,14,24],hl:["thermostat","uhose"],body:["Around 82 °C the wax in the thermostat melts and expands, pushing the valve open. Hot coolant now heads up the upper hose to the radiator.","It keeps adjusting to hold the engine near 90 °C."],set:()=>{ if(T.temp<84) T.temp=84; }},
   {t:"Radiator and pressure cap",cam:[110,50,170],tgt:[0,4,70],hl:["radiator","cap","lhose"],body:["Coolant spreads through the radiator's thin tubes and gives its heat to the air. It leaves the bottom cooler and returns to the pump.","The cap holds about 1.1 bar of pressure, raising the boiling point to about 125 °C. Never open it hot."]},
   {t:"The fan",cam:[120,40,130],tgt:[0,2,60],hl:["fan","shroud"],body:["At speed, air rams through the radiator by itself. At idle or crawling in traffic, the fan does the work.","Pick Idle, then turn on Fan clutch dead. The temperature climbs at idle, but switch to Highway and it recovers. That pattern points straight at the fan clutch."],set:()=>{ T.load=0; T.fault='fan'; if(T.temp<88) T.temp=90; }},

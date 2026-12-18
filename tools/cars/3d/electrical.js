@@ -22,33 +22,28 @@ const T={mode:'off',t:0,soc:.92,cap:1,V:12.6,I:0,ichg:0,rpm:0,eng:0,startT:0,hea
 const Vrest=()=>11.85+.85*T.soc;
 const Rint=()=>(T.fault==='weak'?.028:.012)+(T.fault==='corr'?.045:0);
 RIG.start({
- home:{p:[170,110,170],t:[0,0,0]}, minDist:20, maxDist:600, gridY:-40, gridSize:300, xrayDefault:true, shells:['block','starter'], info:INFO,
+ home:{p:[170,110,170],t:[0,0,0]}, minDist:20, maxDist:600, gridY:-23, gridSize:300, xrayDefault:false, shells:['block','starter'], info:INFO,
  intro:"Turn the key and watch the current flow. Tap any part to see its job and live numbers.",
  dock:`<div class="faults"><button class="btn big" id="kstart">Turn key: START</button><button class="btn" id="koff">Shut off</button></div>
   <div class="faults"><span class="lab">Loads:</span><button class="btn" id="lhead">Headlights</button><button class="btn" id="lblow">Blower + A/C</button><button class="btn" id="lchg">Charge battery</button></div>
   <div class="faults"><span class="lab">Faults:</span><button class="btn warnbtn" data-f="weak">Weak battery</button><button class="btn warnbtn" data-f="corr">Corroded terminal</button><button class="btn warnbtn" data-f="starter">Bad starter</button><button class="btn warnbtn" data-f="alt">Dead alternator</button></div>`,
  build(K){ const {add,grp,cylX,cylY,cylZ,box,tube,gearShape,THREE,V3}=K, S=K.state;
-  /* engine */
-  add(grp(),box(34,30,64),'iron','block').position.set(0,2,0);
-  for(const s of[-1,1]){ const h=add(grp(),box(14,10,60),'alu','block'); h.position.set(s*17,21,0); h.rotation.z=-s*.5; }
+  /* engine: detailed V8 exterior with its accessory drive */
+  const pmap={alt:'alt',belt:'belt',crank:'crank',wpump:'belt'};
+  const E=PARTS.v8(K,grp(),{part:k=>pmap[k]||'block'}); E.root.position.set(0,-2,-8); S.E=E;
   /* ring gear at the back */
   S.ring=grp(); S.ring.position.set(0,-2,-35);
   add(S.ring,K.exZ(gearShape(17.2,18.2,110,13),2,4),'steel','ring'); add(S.ring,cylZ(15,1.2,40),'dark','ring');
   for(let k=0;k<6;k++){ const b=add(S.ring,cylZ(1,1.6,10),'steel','ring'); b.position.set(Math.cos(k*1.047)*8,Math.sin(k*1.047)*8,0); }
   /* starter: body, solenoid, pinion */
-  const SX=14, SY=-15.6;
-  add(grp(),cylZ(5.5,18,30),'black','starter').position.set(SX,SY,-21);
+  const SX=17, SY=-11.6;
+  add(grp(),K.lathe([[0,-9],[4.6,-9],[5.5,-8],[5.5,7],[5,8],[3.2,9],[0,9]],40).rotateX(Math.PI/2),'black','starter').position.set(SX,SY,-21); for(const z of[-27,-15]) add(grp(),K.cylC(5.9,1.2),'chrome','starter').rotation.x=Math.PI/2, K.scene.children[K.scene.children.length-1].children[0].position.set(SX,SY,z);
   S.arm=grp(); S.arm.position.set(SX,SY,-21); for(let k=0;k<8;k++){ const w=add(S.arm,box(1,3.5,14),'copper','starter'); const a=k/8*Math.PI*2; w.position.set(Math.cos(a)*3,Math.sin(a)*3,0); w.rotation.z=a; }
   add(grp(),cylZ(3,14,24),'alu','solenoid').position.set(SX+1,SY+8,-20);
   S.pin=grp(); S.pin.position.set(SX,SY,-30);
   add(S.pin,K.exZ(gearShape(1.7,2.5,11,.5),2.4,4),'brass','pinion'); add(S.pin,cylZ(.8,4,10),'steel','pinion').position.z=2;
-  /* front: crank pulley, alternator, belt */
-  S.crank=grp(); S.crank.position.set(0,-16,36); add(S.crank,cylZ(8,3,32),'black','crank'); add(S.crank,box(1.2,14,3.3),'steel','crank');
-  add(grp(),cylZ(8,16,28),'alu','alt').position.set(16,14,30);
-  S.altR=grp(); S.altR.position.set(16,14,30); for(let k=0;k<6;k++){ const f=add(S.altR,box(1,7,15),'copper','alt'); f.rotation.z=k/6*Math.PI*2; f.position.set(Math.cos(k/6*Math.PI*2)*-0,0,0); }
-  S.altP=grp(); S.altP.position.set(16,14,39.5); add(S.altP,cylZ(3.6,3,24),'black','alt'); add(S.altP,box(.9,6.6,3.3),'steel','alt');
-  const bp=[[-7.8,-15,39.5],[-4,10,39.5],[13,17.3,39.5],[19.4,13,39.5],[8,-21,39.5],[0,-24,39.5]];
-  add(grp(),tube(bp,.8,90,true),'rubber','belt');
+  /* front: the V8's crank pulley, alternator and belt */
+  S.crank=E.crank; S.altP=E.alt; S.altR=grp(); S.wpP=E.wp; S.idl=E.idl;
   /* battery */
   const B=grp(); B.position.set(-34,18,44);
   add(B,box(18,18,26),'black','battery'); add(B,box(18.2,2,26.2),{color:0xd23a2c,metalness:.1,roughness:.5},'battery').position.y=7;
@@ -57,7 +52,7 @@ RIG.start({
   /* cables */
   const PC=[[-30,30,52],[-24,30,30],[-24,-10,20],[-6,-22,0],[10,-20,-12],[SX+1,SY+11,-18]];
   const GC=[[-30,30,36],[-44,22,26],[-44,0,16],[-17,-6,10]];
-  const AC=[[-30,30,52],[-10,34,46],[10,30,36],[16,21,28]];
+  const AC=[[-30,30,52],[-26,34,40],[-20,32,26],[-15.5,28.6,21]];
   const KW=[[-6,30,-76],[-10,20,-60],[-6,-6,-40],[SX-2,SY+8,-27]];
   const LC=[[-30,30,52],[-34,24,64],[-30,8,74],[0,6,78],[34,8,74]];
   add(grp(),tube(PC,1.1,80),'red','poscable'); add(grp(),tube(GC,1.1,60),'black','ground'); add(grp(),tube(AC,.8,60),'red','poscable');
@@ -97,7 +92,7 @@ RIG.start({
   T.V=Vb; T.I=I;
   // motion
   const crankRad=T.rpm/60*2*Math.PI*.06; T.engA+=crankRad*dt; S.ring.rotation.z=-T.engA; S.crank.rotation.z=-T.engA;
-  S.altR.rotation.z=-T.engA*2.6; S.altP.rotation.z=-T.engA*2.6;
+  S.altR.rotation.z=-T.engA*2.6; S.altP.rotation.z=-T.engA*2.6; S.wpP.rotation.z=-T.engA*1.2; S.idl.rotation.z=-T.engA*2.4;
   S.pin.position.z=-30-T.pin*5.2; if(T.mode==='crank'&&T.pin>.9&&T.rpm>0){ T.stA+=crankRad*8.2*dt; } S.pin.rotation.z=T.stA; S.arm.rotation.z=T.stA;
   S.keyG.rotation.z=T.mode==='crank'?-1.2:T.mode==='run'?-.8:0;
   const crankI=T.mode==='crank'?I:0;
@@ -119,11 +114,11 @@ RIG.start({
   if(p==='lights') r.push(['Headlights',T.head?'On':'Off'],['Blower + A/C',T.blow?'On':'Off'],['Total load',Math.round((T.head?18:0)+(T.blow?24:0)+(T.mode==='off'?0:12))+' A']);
   return r; },
  steps:[
-  {t:"Two jobs: start and recharge",cam:[170,110,170],tgt:[0,0,0],body:["The battery stores energy to start the engine. Once it runs, the belt-driven alternator powers everything and refills the battery.","Tap Turn key: START below and watch the current (yellow dots) flow."],set:K=>{ T.fault=''; T.mode='off'; T.soc=.92; T.head=false; T.blow=false; }},
-  {t:"Battery and cables",cam:[-110,90,140],tgt:[-28,16,40],hl:["battery","terminal","poscable","ground"],body:["A resting battery reads about 12.6 volts. The thick red cable runs to the starter; the black ground cable bolts to the engine so the current can return.","Starting draws around 170 amps, so every connection matters."]},
-  {t:"Key and solenoid",cam:[90,40,-70],tgt:[10,-8,-26],hl:["key","solenoid","pinion"],body:["START sends a small current from the key to the solenoid. It's an electromagnet: it slides the pinion into the ring gear and closes heavy contacts for the motor.","Watch the brass pinion slide back into the ring gear."],set:K=>{ T.mode='off'; setTimeout(()=>K.state.start(),700); }},
-  {t:"Starter spins the engine",cam:[60,-10,-110],tgt:[4,-6,-32],hl:["starter","ring","pinion"],body:["The small pinion turns the big ring gear on the flywheel, spinning the engine at about 200 rpm until it fires.","The gear ratio (about 10 to 1) multiplies the motor's torque."],set:K=>{ T.mode='off'; setTimeout(()=>K.state.start(),700); }},
-  {t:"Alternator takes over",cam:[110,50,130],tgt:[8,2,34],hl:["alt","belt","crank"],body:["Once running, the crank pulley drives the belt and the alternator spins about 2.6 times faster than the engine. It holds the system near 14.2 volts.","Battery voltage jumps from 12.6 to about 14 V: that's how you know it's charging."],set:K=>{ if(T.mode!=='run'){ T.mode='run'; T.rpm=700; } T.soc=Math.min(T.soc,.8); }},
+  {t:"Two jobs: start and recharge",xray:false,cam:[170,110,170],tgt:[0,0,0],body:["The battery stores energy to start the engine. Once it runs, the belt-driven alternator powers everything and refills the battery.","Tap Turn key: START below and watch the current (yellow dots) flow."],set:K=>{ T.fault=''; T.mode='off'; T.soc=.92; T.head=false; T.blow=false; }},
+  {t:"Battery and cables",xray:false,cam:[-110,90,140],tgt:[-28,16,40],hl:["battery","terminal","poscable","ground"],body:["A resting battery reads about 12.6 volts. The thick red cable runs to the starter; the black ground cable bolts to the engine so the current can return.","Starting draws around 170 amps, so every connection matters."]},
+  {t:"Key and solenoid",xray:true,cam:[100,20,-80],tgt:[16,-6,-26],hl:["key","solenoid","pinion"],body:["START sends a small current from the key to the solenoid. It's an electromagnet: it slides the pinion into the ring gear and closes heavy contacts for the motor.","Watch the brass pinion slide back into the ring gear."],set:K=>{ T.mode='off'; setTimeout(()=>K.state.start(),700); }},
+  {t:"Starter spins the engine",xray:true,cam:[70,-6,-110],tgt:[8,-6,-32],hl:["starter","ring","pinion"],body:["The small pinion turns the big ring gear on the flywheel, spinning the engine at about 200 rpm until it fires.","The gear ratio (about 10 to 1) multiplies the motor's torque."],set:K=>{ T.mode='off'; setTimeout(()=>K.state.start(),700); }},
+  {t:"Alternator takes over",xray:false,cam:[-90,50,130],tgt:[-10,8,22],hl:["alt","belt","crank"],body:["Once running, the crank pulley drives the belt and the alternator spins about 2.6 times faster than the engine. It holds the system near 14.2 volts.","Battery voltage jumps from 12.6 to about 14 V: that's how you know it's charging."],set:K=>{ if(T.mode!=='run'){ T.mode='run'; T.rpm=700; } T.soc=Math.min(T.soc,.8); }},
   {t:"Weak battery",cam:[170,110,170],tgt:[0,0,0],hl:["battery"],body:["A worn battery's voltage collapses under the starter's load. You hear slow, labored cranking, or a rapid click-click-click when it can't hold the solenoid in.","A jump start or charge gets you going, but a battery that keeps going flat needs a load test."],set:K=>{ T.mode='off'; T.fault='weak'; T.soc=.4; setTimeout(()=>K.state.start(),700); }},
   {t:"Corroded terminal",cam:[-90,70,110],tgt:[-30,24,48],hl:["terminal"],body:["Corrosion adds resistance right where all the current has to pass. Even a good battery can't push enough through: click, no crank. The terminal can even get hot.","Cleaning and tightening the terminals fixes a surprising number of no-starts."],set:K=>{ T.mode='off'; T.fault='corr'; T.soc=.92; setTimeout(()=>K.state.start(),700); }},
   {t:"Dead alternator",cam:[170,110,170],tgt:[0,0,0],hl:["alt"],body:["If the alternator quits, the battery light comes on and everything runs off the battery. Voltage sinks, lights dim, and eventually the engine stalls.","Turn on the headlights and blower to drain it faster."],set:K=>{ T.fault='alt'; T.mode='run'; T.rpm=700; T.soc=.5; T.head=true; T.blow=true; }},

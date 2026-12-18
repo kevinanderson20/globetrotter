@@ -33,12 +33,11 @@ RIG.start({
   /* frame */
   for(const s of[-1,1]) add(grp(),box(5,9,290),'frame','frame').position.set(s*22,30,-5);
   for(const z of[118,60,0,-60,-125]) add(grp(),box(44,6,6),'frame','frame').position.set(0,30,z);
-  /* wheels, brakes */
-  S.wh=[]; for(const zx of[[92,1],[92,-1],[-92,1],[-92,-1]]){ const [z,s]=zx, g=grp(); g.position.set(s*44,20,z);
-   const sp=grp(g); add(sp,new THREE.TorusGeometry(15,5.6,14,40).rotateY(Math.PI/2),'rubber','tire'); add(sp,cylX(11,10,28),'chrome','tire');
-   for(let k=0;k<6;k++){ const b=add(sp,box(10.4,2,1.6),'steel','tire'); b.position.set(0,Math.cos(k*1.047)*7,Math.sin(k*1.047)*7); }
-   add(g,cylX(9,1.6,28),'iron','brake').position.x=-s*5.5; add(g,box(4,6,7),'red','brake').position.set(-s*6,6,-5);
-   S.wh.push(sp); }
+  /* wheels with brakes behind the spokes */
+  S.wh=[]; for(const [z,sd] of[[92,1],[92,-1],[-92,1],[-92,-1]]){ const W=PARTS.wheel(K,grp(),{R:20,W:13.5,rim:12.6,out:sd,part:'tire'}); W.g.position.set(sd*44,20,z);
+   add(W.g,K.cylC(9.4,1.6),'iron','brake').rotation.z=Math.PI/2; W.g.children[W.g.children.length-1].position.x=-sd*1.5;
+   add(W.g,box(3.4,7,9,1),'red','brake').position.set(-sd*1.2,6.5,-5);
+   S.wh.push(W.spin); }
   /* front suspension + steering */
   for(const s of[-1,1]){ add(grp(),tube([[s*20,18,100],[s*36,18,93],[s*20,18,84]],1.2,20),'iron','fsusp'); add(grp(),tube([[s*22,30,98],[s*34,30,93],[s*22,30,88]],1,20),'iron','fsusp');
    add(grp(),cylY(2.6,22,14),'yellow','fsusp').position.set(s*28,32,92); add(grp(),new THREE.TorusGeometry(3.4,.6,6,20).rotateX(Math.PI/2).scale(1,1,1),'spring','fsusp').position.set(s*28,36,92); }
@@ -46,20 +45,16 @@ RIG.start({
   add(grp(),tube([[6,22,100],[10,40,80],[14,64,40],[18,76,22]],.9,30),'steel','steer');
   /* rear suspension: leaf springs */
   for(const s of[-1,1]){ const lf=add(grp(),tube([[s*22,30,-60],[s*22,22,-92],[s*22,30,-124]],1.4,30),'dark','fsusp'); add(grp(),cylY(2,18,12),'yellow','fsusp').position.set(s*30,32,-84); }
-  /* engine */
-  const E=grp(); E.position.set(0,46,76); S.E=E;
-  add(E,box(22,18,36),'iron','engine'); for(const s of[-1,1]){ const h=add(E,box(10,8,34),'alu','engine'); h.position.set(s*12,12,0); h.rotation.z=-s*.55; }
-  add(E,box(10,6,30),'plastic','engine').position.set(0,16,0); add(E,box(26,6,30),'dark','engine').position.set(0,-12,0);
-  for(const s of[-1,1]) add(E,tube([[s*16,4,14],[s*17,-2,0],[s*16,-8,-16],[s*12,-18,-22]],1.3,20),'iron','exhaust');
-  S.crankP=grp(E); S.crankP.position.set(0,-6,19); add(S.crankP,cylZ(5,2,20),'black','engine'); add(S.crankP,box(1,9,2.2),'steel','engine');
-  add(grp(),cylZ(5,9,24),'alu','alt').position.set(14,58,94); add(grp(),cylZ(3.6,12,20),'black','starter').position.set(12,36,56);
+  /* engine: detailed V8 exterior at truck scale */
+  const E=PARTS.v8(K,grp(),{scale:.5,part:k=>k==='alt'?'alt':k==='exhaust'?'exhaust':'engine'}); E.root.position.set(0,41,82); S.E=E.root; S.crankP=E.crank; S.ePul=[E.wp,E.alt,E.idl];
+  add(grp(),cylZ(3.6,12,20),'black','starter').position.set(11,33,66);
   /* cooling */
-  add(grp(),box(56,36,3),'alu','radiator').position.set(0,48,120);
-  S.fan=grp(); S.fan.position.set(0,48,113); for(let k=0;k<6;k++){ const b=add(S.fan,box(4,15,.6),'yellow','fan'); const a=k/6*Math.PI*2; b.position.set(Math.cos(a)*8,Math.sin(a)*8,0); b.rotation.z=a-Math.PI/2; b.rotation.y=.4; }
-  add(grp(),tube([[0,64,96],[10,66,108],[18,62,118]],1.4,20),'rubber','radiator'); add(grp(),tube([[-18,34,118],[-10,36,108],[0,40,96]],1.4,20),'rubber','radiator');
+  add(grp(),box(50,26,2.6,.3),{color:0x3a3d40,metalness:.6,roughness:.6,tex:'brushed',bump:.6},'radiator').position.set(0,43,120); for(const x of[-27,27]) add(grp(),box(5,28,4.4,1.2),'plastic','radiator').position.set(x,43,120); add(grp(),cylY(1.8,1.6,20),'chrome','radiator').position.set(25,57.5,120);
+  S.fan=grp(); S.fan.position.set(0,43,113); for(let k=0;k<6;k++){ const b=add(S.fan,box(4,15,.6,.25),'plastic','fan'); const a=k/6*Math.PI*2; b.position.set(Math.cos(a)*8,Math.sin(a)*8,0); b.rotation.z=a-Math.PI/2; b.rotation.y=.4; }
+  add(grp(),tube([[0,56,98],[10,57,108],[20,54,118]],1.4,20),'rubber','radiator'); add(grp(),tube([[-18,34,118],[-10,36,108],[0,40,96]],1.4,20),'rubber','radiator');
   /* battery, booster */
-  add(grp(),box(14,16,20),'black','battery').position.set(-34,58,104); add(grp(),box(14.2,1.6,20.2),'red','battery').position.set(-34,66.5,104);
-  add(grp(),cylZ(10,8,28),'dark','booster').position.set(-20,72,50); add(grp(),cylZ(3,12,16),'alu','booster').position.set(-20,72,60);
+  add(grp(),box(14,16,20),'black','battery').position.set(-34,47,104); add(grp(),box(14.2,1.6,20.2),'red','battery').position.set(-34,55.5,104);
+  add(grp(),cylZ(10,8,28),'dark','booster').position.set(-22,58,60); add(grp(),cylZ(3,12,16),'alu','booster').position.set(-22,58,70);
   /* transmission, transfer case, driveshaft, axle */
   add(grp(),cylZ(13,38,24,9),'alu','trans').position.set(0,40,40);
   add(grp(),box(16,14,14),'alu','tcase').position.set(0,36,14);
@@ -70,15 +65,12 @@ RIG.start({
   add(grp(),tube([[14,28,56],[18,22,30],[30,22,-20],[30,22,-40],[30,24,-130]],1.8,40),'steel','exhaust'); add(grp(),box(14,12,40),'steel','exhaust').position.set(30,22,-5);
   add(grp(),box(30,18,50),'dark','fuel').position.set(-24,30,-35);
   /* body (shell) */
-  const B=grp(); const bod=(w,h,d,x,y,z)=>add(B,box(w,h,d),'paint','body').position.set(x,y,z);
-  bod(100,34,84,0,66,94); bod(100,66,112,0,96,10); bod(100,8,148,0,40,-118);
-  for(const s of[-1,1]) bod(4,30,148,s*48,60,-118); bod(100,30,4,0,60,-191);
-  add(B,box(90,30,2),'glass','body').position.set(0,110,66);
+  PARTS.pickup(K,grp(),{part:'body'});
  },
  bindDock(K){ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ const p=b.dataset.go; K.select({part:p,idx:-1}); K.hl=[{part:p,idx:-1}]; K.refresh(); const st=M_STEPS.find(s=>s.hl&&s.hl[0]===p); if(st) K.fly(st.cam,st.tgt); document.getElementById('insp').scrollIntoView({behavior:'smooth',block:'start'}); }); },
  update(K,dt){ const S=K.state; T.a+=dt*2.2; T.eng+=dt*40;
-  S.wh.forEach(w=>w.rotation.x=-T.a); S.fan.rotation.z=-T.eng*.6; S.crankP.rotation.z=-T.eng; S.dsm.rotateY?S.dsm.rotateY(dt*8):0;
-  S.E.position.y=46+Math.sin(T.eng*1.3)*.08; },
+  S.wh.forEach(w=>w.rotation.x=-T.a); S.fan.rotation.z=-T.eng*.6; S.crankP.rotation.z=-T.eng; S.ePul.forEach((p,k)=>p.rotation.z=-T.eng*[1.2,2.6,2.4][k]); S.dsm.rotateY?S.dsm.rotateY(dt*8):0;
+  S.E.position.y=41+Math.sin(T.eng*1.3)*.06; },
  hud(){ return `<div class="dial"><small>Your truck</small><b style="font-size:15px">2008 Tundra</b></div>`; },
  live(){ return []; },
  steps:M_STEPS=[
