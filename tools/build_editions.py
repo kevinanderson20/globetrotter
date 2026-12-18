@@ -167,6 +167,17 @@ os.makedirs('elements', exist_ok=True)
 open('elements/index.html', 'w', encoding='utf-8').write(page)
 print('elements/index.html', len(page), VERSION)
 
+# ---------------- Cars (learn how a car works, not a map edition) ----------------
+# tools/cars/: page.html (shell + styles), diagrams.js (SVG parts), data.js (units, lessons, glossary), app.js.
+page = with_premium(open('tools/cars/page.html', encoding='utf-8').read())
+code = rep(open('tools/cars/app.js', encoding='utf-8').read(), 'const APP_VERSION="dev";', f'const APP_VERSION="{VERSION}";', 1)
+code = rep(code, '/*DIAGRAMS*/', open('tools/cars/diagrams.js', encoding='utf-8').read(), 1)
+code = rep(code, '/*DATA*/', open('tools/cars/data.js', encoding='utf-8').read(), 1)
+page = rep(page, '/*APP*/', _bk + '\n' + code, 1)
+os.makedirs('cars', exist_ok=True)
+open('cars/index.html', 'w', encoding='utf-8').write(page)
+print('cars/index.html', len(page), VERSION)
+
 # ---------------- Chess (lessons + play against Stockfish, not a map edition) ----------------
 # tools/chess/: page.html (shell + styles), app.js, lessons.gen.js (made by tools/chess/check.js from lessons.js),
 # vendor/ (chess.js, chessground and its CSS, bundled with esbuild) and engine/ (Stockfish 19 lite, served as files).

@@ -1,0 +1,1870 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Globetrotter">
+<meta name="theme-color" content="#eaf4fa">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" href="../icon-192.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<title>Cars · Globetrotter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Cars: learn how a car works, system by system, with tap-the-part diagrams. */
+:root{
+  --bg:#eaf4fa; --surface:#ffffff; --surface-2:#f3f8fb; --line:#d6e5ee;
+  --ink:#10233a; --ink-2:#47596e; --ink-3:#8293a5;
+  --sun:#ffb21e; --sun-ink:#4a3000; --good:#1fa25c; --bad:#ec5646;
+  --add:#24a167; --sub:#3f67d8; --mul:#ec7f19; --div:#8b54d0; --hot:#de3f58; --pct:#0f9ea0;
+  --f-display:"Bricolage Grotesque",ui-rounded,system-ui,sans-serif;
+  --f-body:"Figtree",ui-sans-serif,system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0a1520; --surface:#12212e; --surface-2:#172938; --line:#22384a;
+  --ink:#eaf3fa; --ink-2:#a8bccc; --ink-3:#6f8699;
+  --sun:#ffc23f; --sun-ink:#3a2500; --good:#3cc77b; --bad:#ff7363;
+  --add:#3cc485; --sub:#6b8cf0; --mul:#ff9a3d; --div:#a77ae6; --hot:#ff6680; --pct:#2cc4c4;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0a1520; --surface:#12212e; --surface-2:#172938; --line:#22384a;
+  --ink:#eaf3fa; --ink-2:#a8bccc; --ink-3:#6f8699;
+  --sun:#ffc23f; --sun-ink:#3a2500; --good:#3cc77b; --bad:#ff7363;
+  --add:#3cc485; --sub:#6b8cf0; --mul:#ff9a3d; --div:#a77ae6; --hot:#ff6680; --pct:#2cc4c4;
+  color-scheme:dark}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;touch-action:manipulation;overflow-x:hidden}
+body.playing{overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+.wrap{max-width:640px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(40px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:16px}
+.wrap>*{min-width:0}
+.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap;row-gap:12px}
+.brand h1{font-size:24px;font-weight:800}
+.brand svg{flex:none}
+.tabs{order:3;flex:1 1 100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px}
+.tabs a{padding:7px 2px;border-radius:999px;font-weight:700;font-size:12.5px;color:var(--ink-2);text-decoration:none;text-align:center;white-space:nowrap}
+.tabs a[aria-current="page"]{background:var(--ink);color:var(--surface)}
+/* setup card */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:12px}
+.card h3{font-size:18px;font-weight:800}
+.muted{color:var(--ink-2);font-size:14px;margin:0}
+/* modes */
+.mode{position:relative;overflow:hidden;border:0;border-radius:22px;padding:16px 18px;text-align:left;color:#fff;background:var(--cc);display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;box-shadow:0 5px 0 color-mix(in srgb,var(--cc) 60%,#000 40%);transition:transform .08s}
+.mode:active{transform:translateY(3px);box-shadow:0 2px 0 color-mix(in srgb,var(--cc) 60%,#000 40%)}
+.mode b{font-family:var(--f-display);font-size:22px;font-weight:800;line-height:1.1}
+.mode span{font-size:14px;opacity:.92;grid-column:1}
+.mode i{font-style:normal;grid-row:1/3;grid-column:2;font-family:var(--f-display);font-weight:800;font-size:14px;background:rgba(255,255,255,.22);border-radius:999px;padding:5px 11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{border:1px solid var(--line);background:var(--surface);border-radius:18px;padding:14px;text-align:left;display:grid;gap:4px;min-width:0}
+.tile b{font-family:var(--f-display);font-size:16px;font-weight:800}
+.tile span{font-size:13px;color:var(--ink-2);line-height:1.3}
+.tile .ex{font-family:var(--f-display);font-weight:800;font-size:15px;color:var(--c,var(--ink));font-variant-numeric:tabular-nums}
+.btn{border:0;border-radius:16px;min-height:52px;padding:0 18px;font-family:var(--f-display);font-weight:800;font-size:17px;background:var(--ink);color:var(--surface);box-shadow:0 4px 0 color-mix(in srgb,var(--ink) 55%,#000 45%)}
+.btn:active{transform:translateY(2px)}
+.btn.go{background:var(--good);color:#fff;box-shadow:0 4px 0 color-mix(in srgb,var(--good) 60%,#000 40%)}
+.btn.wide{width:100%}
+.btn.ghost{background:transparent;color:var(--ink-2);box-shadow:none;border:2px solid var(--line);font-family:var(--f-body);font-weight:700;font-size:15px;min-height:46px}
+.btn.small{min-height:40px;font-size:14px;padding:0 14px}
+.foot{display:grid;gap:10px;justify-items:center;font-size:12px;color:var(--ink-3);text-align:center}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.statrow{display:grid;grid-template-columns:28px 1fr auto auto;gap:4px 10px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.statrow .o{font-family:var(--f-display);font-weight:800;font-size:20px;color:var(--c);text-align:center}
+.statrow em{font-style:normal;color:var(--ink-2);font-size:13px}
+.statrow .bar2{grid-column:2/-1;height:6px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.statrow .bar2 i{display:block;height:100%;border-radius:9px;background:var(--c)}
+.facts{display:flex;flex-wrap:wrap;gap:6px}
+.fact{font-family:var(--f-display);font-weight:800;font-size:15px;border-radius:10px;padding:5px 10px;background:color-mix(in srgb,var(--bad) 12%,var(--surface));color:var(--ink);font-variant-numeric:tabular-nums}
+/* inner screens */
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);margin:calc(-14px - env(safe-area-inset-top,0px)) -16px 0;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.x{width:44px;height:44px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center;color:var(--ink-2);flex:none}
+.bar .ttl{flex:1;min-width:0;font-family:var(--f-display);font-weight:800;font-size:17px}
+/* results */
+.big{font-family:var(--f-display);font-size:56px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.center{text-align:center}
+.cheer{margin:6px 0 0;font-family:var(--f-display);font-weight:800;font-size:19px;color:var(--good)}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kv div{background:var(--surface-2);border-radius:14px;padding:10px;display:grid;gap:1px;text-align:center}
+.kv b{font-family:var(--f-display);font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.kv span{font-size:12px;color:var(--ink-2)}
+/* new modes */
+.mode.sm{grid-template-columns:1fr;padding:14px}
+.mode.sm b{font-size:18px}.mode.sm span{font-size:13px}
+.seg2,.seg3{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg3{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
+.seg2 button,.seg3 button{min-height:42px;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-weight:800;font-size:14px;color:var(--ink-2);padding:4px 6px;line-height:1.2}
+.seg2 button[aria-pressed="true"],.seg3 button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--surface)}
+.kv{grid-template-columns:repeat(3,1fr)}
+
+/* ================= cars ================= */
+.stage{flex:none;width:min(100%,640px);margin:0 auto;padding:6px 10px 8px;display:flex;justify-content:center}
+.stage[hidden]{display:none}
+.stage .dg{width:auto;max-width:100%;max-height:44vh;height:auto}
+.st-dash .dg,.st-tire .dg{max-height:30vh;width:100%}
+.dg{display:block;font-family:var(--f-body)}
+.dg .pt{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dg .pt :is(rect,circle,path,ellipse,polyline){fill:var(--dg-fill);stroke:var(--dg-line);stroke-width:1.6;stroke-linejoin:round;transition:fill .15s}
+.dg .pt .hole{fill:var(--surface)}.dg .pt .hat{fill:var(--dg-fill2)}
+.dg .pt .stem{stroke:var(--dg-line);stroke-width:4;stroke-linecap:round}
+.dg .pt .rodl{stroke:var(--dg-metal);stroke-width:9;stroke-linecap:round}
+.dg .pt .ring{stroke:var(--dg-line);stroke-width:1.4}
+.dg .pt .pipe{fill:none;stroke:var(--dg-metal);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.dg .pt .pipe2{fill:none;stroke:var(--dg-metal);stroke-width:6;stroke-linecap:round}
+.dg .pt .coil{fill:none;stroke:var(--good);stroke-width:3.4;stroke-linejoin:round}
+.dg .pt .fin{fill:none;stroke:var(--dg-line);stroke-width:1}
+.dg .pt:is(.hl,.ok,.bad) :is(rect,circle,path,ellipse){fill:var(--dg-hi);stroke:var(--dg-hi-line)}
+.dg .pt:is(.hl,.ok,.bad) :is(.pipe,.pipe2,.rodl,.stem,.coil){stroke:var(--dg-hi-line);fill:none}
+.dg .pt.ok :is(rect,circle,path,ellipse){fill:color-mix(in srgb,var(--good) 45%,var(--surface));stroke:var(--good)}
+.dg .pt.ok :is(.pipe,.pipe2,.rodl,.stem,.coil){stroke:var(--good)}
+.dg .pt.bad :is(rect,circle,path,ellipse){fill:color-mix(in srgb,var(--bad) 40%,var(--surface));stroke:var(--bad)}
+.dg .pt.bad :is(.pipe,.pipe2,.rodl,.stem,.coil){stroke:var(--bad)}
+.dg .shell{fill:none;stroke:var(--line);stroke-width:2;stroke-dasharray:6 5}
+.dg .lbl{font-size:11px;fill:var(--ink-3);font-weight:700;letter-spacing:.06em}.dg .lbl.c{text-anchor:middle}
+.dg .pt .cg-mix{fill:#bfe0ff}.dg .pt .cg-squeeze{fill:#8cc4ff}.dg .pt .cg-burn{fill:#ffb36b}.dg .pt .cg-out{fill:#c9c9c9}
+.dg .spark{fill:#ffd400;stroke:#e08a00}
+.dg .pt .cellbg{fill:#1d2230;stroke:none}
+.dg .pt.hl .cellbg,.dg .pt.ok .cellbg{fill:#1d2230;stroke:var(--good);stroke-width:4}.dg .pt.bad .cellbg{fill:#1d2230;stroke:var(--bad);stroke-width:4}
+.dg .ico .s{fill:none!important;stroke-width:2.6!important;stroke-linecap:round}
+.dg .ico.red .s{stroke:#ff4d4d!important}.dg .ico.amb .s{stroke:#ffb020!important}
+.dg .ico.red .f{fill:#ff4d4d!important;stroke:none!important}.dg .ico.amb .f{fill:#ffb020!important;stroke:none!important}
+.dg .ico .t{font:800 9px var(--f-body);text-anchor:middle;fill:#ffb020}
+.dg .tok{font:800 34px ui-monospace,Menlo,monospace;text-anchor:middle;fill:var(--ink);pointer-events:none}
+.dg .pt .tokbg{fill:var(--surface-2);stroke:var(--line)}
+.dg .wall{fill:none;stroke:var(--ink-3);stroke-width:3}
+:root{--dg-fill:#e3e7ee;--dg-fill2:#eef1f5;--dg-line:#4b5563;--dg-metal:#9aa3b2;--dg-hi:#ffd166;--dg-hi-line:#b7791f}
+:root:not([data-theme="light"]) .pg-cars{--dg-fill:#2c3240;--dg-fill2:#353c4c;--dg-line:#aab3c2;--dg-metal:#6b7486;--dg-hi:#c99a2e;--dg-hi-line:#ffd166}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .pg-cars{--dg-fill:#e3e7ee;--dg-fill2:#eef1f5;--dg-line:#4b5563;--dg-metal:#9aa3b2;--dg-hi:#ffd166;--dg-hi-line:#b7791f}}
+.choices{display:grid;gap:8px}
+.choice{min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--surface);font-weight:700;font-size:16px;color:var(--ink);padding:10px 14px;text-align:left;line-height:1.25;box-shadow:0 3px 0 var(--line)}
+.choice:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.choice.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--surface))}
+.choice.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--surface))}
+.choice:disabled{color:var(--ink)}
+.strokebox{margin:0;font-size:15px;line-height:1.4;min-height:3em;background:var(--surface-2);border-radius:12px;padding:8px 12px}
+.tapinfo{margin:0}
+.partlist{display:flex;flex-wrap:wrap;gap:6px}
+.pchip{border:0;border-radius:99px;padding:7px 12px;font:700 13.5px var(--f-body);background:var(--surface-2);color:var(--ink)}.pchip.on{background:var(--ink);color:var(--surface)}
+.search{width:100%;font:16px var(--f-body);padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);margin-bottom:12px}
+.gloss{display:grid;gap:8px}.gi{background:var(--surface);border-radius:14px;padding:11px 14px;display:grid;gap:2px}.gi b{font-size:15.5px}.gi span{font-size:14px;color:var(--ink-2);line-height:1.4}
+/* ================= chess ================= */
+
+/* home */
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:flex;align-items:baseline;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.chip small{font-weight:500;color:var(--ink-2);font-size:13px}
+.next{position:relative;overflow:hidden;border:0;border-radius:22px;padding:18px;text-align:left;color:#fff;background:var(--cc);display:grid;gap:10px;box-shadow:0 6px 0 color-mix(in srgb,var(--cc) 60%,#000 40%)}
+.next:active{transform:translateY(3px);box-shadow:0 3px 0 color-mix(in srgb,var(--cc) 60%,#000 40%)}
+.next .eyebrow{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.next .eyebrow,.wrap .next .eyebrow{color:#fff;opacity:.9}
+.next h2{font-size:27px;font-weight:800;line-height:1.05}
+.next p{margin:0;font-size:15px;opacity:.92}
+.next .go{justify-self:start;background:#fff;color:var(--cc);font-weight:800;border-radius:12px;padding:10px 18px;font-size:16px}
+.syms{display:flex;flex-wrap:wrap;gap:6px}
+.syms span{position:relative;width:46px;height:50px;border-radius:9px;display:grid;place-items:center;font:800 20px var(--f-display);background:var(--fc,rgba(255,255,255,.22));color:var(--el-ink)}
+.next .syms span{color:#fff}
+.syms small{position:absolute;left:4px;top:2px;font-size:10px;font-weight:700;opacity:.7}
+.sechead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.histbtn{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px;color:var(--ink)}
+.mini{cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--ink-2)}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend span::before{content:"";width:12px;height:12px;border-radius:3px;background:var(--fc,var(--m0));border:1px solid var(--line)}
+.legend [data-m="1"]::before{background:var(--m1)}.legend [data-m="2"]::before{background:var(--m2)}.legend [data-m="3"]::before{background:var(--m3)}
+.unit{border-left:6px solid var(--cc);gap:8px}
+.uhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ucount{font:800 14px var(--f-display);color:var(--cc);background:color-mix(in srgb,var(--cc) 12%,var(--surface));border-radius:999px;padding:4px 10px;font-variant-numeric:tabular-nums}
+.lrow{display:grid;grid-template-columns:38px 1fr auto;gap:12px;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:10px 12px;text-align:left}
+.lrow.nx{border:2px solid var(--cc);background:color-mix(in srgb,var(--cc) 7%,var(--surface))}
+.lnum{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font:800 16px var(--f-display);background:var(--surface-2);color:var(--ink-2)}
+.lrow.done .lnum{background:var(--cc);color:#fff}
+.lrow.nx .lnum{background:var(--cc);color:#fff}
+.lt{display:grid;gap:1px;min-width:0}
+.lt b{font-family:var(--f-display);font-weight:800;font-size:16px;line-height:1.2}
+.lt span{font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.lst{color:var(--sun);font-size:13px;letter-spacing:1px;white-space:nowrap}
+.lst i{font-style:normal;color:var(--line)}
+.about{margin:0;font-size:13.5px;line-height:1.4;color:var(--ink-2);background:color-mix(in srgb,var(--cc,var(--good)) 8%,var(--surface));border-radius:12px;padding:9px 11px}
+.teach .about{text-align:left;font-size:14px}
+.about b{color:var(--ink)}
+.how{display:grid;gap:8px}.how p{margin:0;font-size:14px;color:var(--ink-2);line-height:1.45}.how b{color:var(--ink)}
+.scopes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.scope{border-left:5px solid var(--cc)}
+.scope:first-child{grid-column:1/-1}
+.tile[disabled]{opacity:.55}
+/* play screen: table on top, answers docked to the thumb */
+.play{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) max(6px,env(safe-area-inset-right,0px)) 0 max(6px,env(safe-area-inset-left,0px));overflow:hidden}
+.play[hidden]{display:none}
+.ptop{display:flex;align-items:center;gap:8px;padding:6px 4px;flex:none}
+.pbar{flex:1;height:12px;border-radius:99px;background:var(--surface-2);overflow:hidden;border:1px solid var(--line)}
+.pbar i{display:block;height:100%;width:0;border-radius:99px;background:var(--good);transition:width .35s}
+#pcount{font:800 14px var(--f-display);color:var(--ink-2);min-width:0;font-variant-numeric:tabular-nums}
+.ptable{flex:none;padding:6px 2px 10px}
+.panel{flex:1;min-height:0;overflow-y:auto;background:var(--surface);border-radius:24px 24px 0 0;border:1px solid var(--line);border-bottom:0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 24px rgba(16,35,58,.06)}
+.teach,.ask,.fin,.fill{display:grid;gap:12px;max-width:560px;margin:0 auto}
+.teach{justify-items:center;text-align:center}
+.eyebrow{margin:0;font:800 12px var(--f-body);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3)}
+.hook{margin:0;font-size:17px;line-height:1.4;font-weight:600;text-wrap:pretty}
+.mnem{margin:0;font:800 23px/1.25 var(--f-display);text-wrap:balance}
+.mnem u{text-decoration:none;color:var(--good)}
+.mnem.small{font-size:17px;text-align:center}
+.prompt{margin:0;font:700 21px/1.25 var(--f-display);text-align:center;text-wrap:balance}
+.prompt b{color:var(--good)}
+.sy{font-family:var(--f-display);font-weight:800}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{min-height:58px;border-radius:16px;border:2px solid var(--line);background:var(--surface);font-weight:800;font-size:17px;color:var(--ink);box-shadow:0 3px 0 var(--line);padding:6px 8px;line-height:1.15}
+.opt .sy{font-size:24px}
+.opt:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.opt.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 16%,var(--surface));box-shadow:0 3px 0 var(--good)}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--surface));box-shadow:0 3px 0 var(--bad)}
+.opt:disabled{cursor:default}
+.fb{display:grid;gap:10px}
+.fb .yes{margin:0;text-align:center;font:800 19px var(--f-display);color:var(--good)}
+.fb .yes span{display:block;font:600 14px var(--f-body);color:var(--ink-2);margin-top:2px}
+.fb .no{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;background:color-mix(in srgb,var(--bad) 9%,var(--surface));border-radius:16px;padding:10px}
+.fb .no p{margin:0;font-size:14px;line-height:1.35}
+.fb .no p+p{color:var(--ink-2);margin-top:4px}
+.tin{display:grid;grid-template-columns:1fr auto;gap:8px}
+.tin input{min-width:0;height:52px;border-radius:14px;border:2px solid var(--line);background:var(--surface-2);padding:0 14px;font:700 18px var(--f-body);color:var(--ink)}
+.tin input:focus{outline:none;border-color:var(--good)}
+.fill .tin{grid-template-columns:1fr}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.fstat{display:flex;justify-content:space-between;align-items:baseline;font-variant-numeric:tabular-nums}
+.fstat b{font:800 22px var(--f-display)}
+.fstat span{font:700 16px var(--f-body);color:var(--ink-2)}
+.fin{text-align:center;justify-items:stretch}
+.fin h2{font-size:28px;font-weight:800}
+.fin .syms{justify-content:center}
+.pzhead{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:28px}
+.pzhead .eyebrow{margin:0}
+.pzr{font-size:13px;color:var(--ink-2)}.pzr b{font-family:var(--f-display);font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
+.up{color:var(--good);font-weight:800}.down{color:var(--bad);font-weight:800}
+.rush{display:flex;align-items:center;gap:10px}.rush>b{font:800 24px var(--f-display);font-variant-numeric:tabular-nums}
+.strikes{display:flex;gap:3px}.strikes i{font-style:normal;font-weight:900;font-size:15px;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:var(--surface-2);color:var(--ink-3)}
+.strikes i.hit{background:var(--bad);color:#fff}
+.tchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tchip{font-size:12.5px;font-weight:700;border-radius:99px;padding:4px 10px;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink-2)}
+.themes{display:flex;flex-wrap:wrap;gap:8px}
+.tchip.big{border:0;font-size:14px;padding:8px 13px;background:var(--surface-2);color:var(--ink);cursor:pointer}
+.tchip.big small{font-weight:600;color:var(--ink-3);margin-left:3px}
+.tchip.big:active{transform:scale(.97)}
+.weak{display:grid;gap:14px;margin:4px 0 14px}
+.wrow{display:grid;gap:5px}.wrow .row2{margin-top:2px}
+.wtop{display:flex;justify-content:space-between;align-items:baseline}.wtop b{font-size:16px}.wtop span{font:800 15px var(--f-display);font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.wbar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}.wbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--bad),#e8912c 50%,var(--good))}
+.wrow p{margin:0}
+.vis{display:grid;gap:8px;margin-top:10px}
+.vrow{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 14px;text-align:left;font-size:15px}
+.vrow span{color:var(--ink-3);font-size:13px;white-space:nowrap}
+.tile.wide{width:100%;margin-bottom:10px;text-align:left}
+.idea.big{font:800 clamp(28px,9vw,44px)/1.1 var(--f-display);text-align:center;letter-spacing:.01em}
+.idea.mid{font:800 20px/1.25 var(--f-display);text-align:center}
+.vh{margin:0;font-family:var(--f-display)}
+.seg3.two{grid-template-columns:1fr 1fr}
+.next.daily{padding-top:16px;padding-bottom:16px}.next.daily h2{font-size:22px}.next.daily p{margin-bottom:10px}
+.panel.demoing>*:not(.demo){display:none}
+.demo{display:grid;gap:10px;max-width:560px;margin:0 auto;animation:dIn .2s ease-out}
+@keyframes dIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.dtop{display:flex;justify-content:space-between;align-items:center}.dtop .eyebrow{margin:0}
+.dmoves{display:flex;flex-wrap:wrap;gap:6px}
+.dm{border:0;border-radius:10px;padding:6px 10px;font:700 15px var(--f-body);font-variant-numeric:tabular-nums;background:var(--surface-2);color:var(--ink);box-shadow:inset 0 -3px 0 var(--k,transparent)}
+.dm.bad{--k:var(--bad)}.dm.me{--k:var(--good)}.dm.them{--k:#3b82c4}
+.dm.on{background:var(--ink);color:var(--surface)}
+.dcap{margin:0;font-size:17px;line-height:1.4;font-weight:600;min-height:3em;text-wrap:pretty}
+.dctl{display:grid;grid-template-columns:56px 1fr 56px;gap:8px}
+.dctl button{height:48px;border:0;border-radius:14px;background:var(--surface-2);color:var(--ink);display:grid;place-items:center;font:700 16px var(--f-body)}
+.dctl button:active{transform:scale(.97)}
+.dbtns{margin-top:8px;flex-wrap:wrap}
+.demo .more{margin-top:2px}.demo .more:disabled{opacity:.55}
+.dmoves{max-height:96px;overflow-y:auto}
+.btn.show{display:inline-flex;align-items:center;gap:6px}
+.plancard .wbar{margin:8px 0 4px}.plancard .wbar i{background:var(--good)}
+.plist{display:grid;gap:2px;margin-top:6px}
+.prow{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;border:0;background:none;text-align:left;padding:9px 2px;border-radius:12px;color:var(--ink)}
+.prow:active{background:var(--surface-2)}
+.prow .lt b{font-size:15.5px}.prow .lt span{font-size:13px;color:var(--ink-3)}
+.pchk{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:900;font-size:14px;color:#fff}
+.prow.done .pchk{background:var(--good);border-color:var(--good)}.prow.done .lt b{color:var(--ink-3);text-decoration:line-through;text-decoration-thickness:1.5px}
+.plan{background:var(--surface-2);border-radius:14px;padding:12px 14px;margin:10px 0;font-size:14.5px;line-height:1.4}.plan ul{margin:6px 0 0;padding-left:18px}.plan li{margin:3px 0}
+.lst.due{color:#c0670c;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.center{text-align:center}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stats>div,.kv3>div{background:var(--surface);border-radius:18px;padding:14px;display:grid;gap:2px}
+.stats b,.kv3 b{font:800 28px var(--f-display);font-variant-numeric:tabular-nums}.stats span,.kv3 span{font-size:13px;color:var(--ink-3)}
+.kv3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kv3>div{background:var(--surface-2);padding:10px}.kv3 b{font-size:22px}
+.chart{width:100%;height:auto;margin-top:8px;overflow:visible}.chart .ax{font:600 10px var(--f-body);fill:var(--ink-3)}.chart .gl{stroke:var(--line);stroke-width:1}
+.coachtip{margin:0;font-size:14px;line-height:1.4;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--surface) 70%,transparent);font-weight:600}
+.acc{margin:0;font-size:15px}.acc b{font:800 22px var(--f-display)}
+.gbtns{grid-template-columns:repeat(5,1fr)!important}.gbtns .btn{padding-left:4px;padding-right:4px;font-size:13px}
+.stars{display:flex;justify-content:center;gap:6px;font-size:36px;line-height:1}
+.stars i{font-style:normal;color:var(--line)}
+.stars i.on{color:var(--sun)}
+@media (min-width:700px){.play{padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}.ptable{max-width:860px;margin:0 auto;width:100%}}
+@media (orientation:landscape) and (max-height:500px){.play{flex-direction:row;flex-wrap:wrap}.ptop{width:100%}.ptable{width:58%}.panel{border-radius:24px 0 0 0}}
+
+.bwrap{position:relative;flex:none;width:min(100%,58vh,640px);margin:0 auto;padding:4px 0 8px}
+.board{width:100%;aspect-ratio:1/1;border-radius:6px;overflow:hidden;box-shadow:0 4px 18px rgba(16,35,58,.16)}
+.board.faded{opacity:.55;filter:saturate(.6)}
+cg-board{border-radius:0}
+.cg-wrap coords{font-family:var(--f-body);font-weight:700}
+.promo{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(10,15,20,.45);border-radius:6px}
+.promo[hidden]{display:none}
+.pp{width:22%;aspect-ratio:1;border:0;border-radius:14px;background:var(--surface);box-shadow:0 4px 14px rgba(0,0,0,.3);font-size:min(12vw,64px);line-height:1;color:var(--ink)}
+.card2{display:grid;gap:12px;max-width:560px;margin:0 auto}
+.idea{margin:0;font-size:17px;line-height:1.45;font-weight:500;text-wrap:pretty}
+:is(.card2,.rvd) .fb{display:block;font-size:15px;line-height:1.4;border-radius:14px;padding:0;min-height:0}
+:is(.card2,.rvd) .fb>b:first-child{display:block;margin-bottom:2px}
+:is(.card2,.rvd) .fb:not(:empty){padding:10px 12px;background:var(--surface-2)}
+:is(.card2,.rvd) .fb.good{background:color-mix(in srgb,var(--good) 13%,var(--surface))}
+:is(.card2,.rvd) .fb.bad{background:color-mix(in srgb,var(--bad) 11%,var(--surface))}
+:is(.card2,.rvd) .fb.tip{background:color-mix(in srgb,var(--sun) 16%,var(--surface))}
+:is(.card2,.rvd) .fb p{margin:6px 0 0}
+.small{font-size:13px}
+.pstat{display:flex;align-items:baseline;gap:6px}.pstat b{font:800 26px var(--f-display);font-variant-numeric:tabular-nums}.pstat span{color:var(--ink-2)}
+.gpanel{display:grid;gap:10px;max-width:560px;margin:0 auto}
+.ghead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.ghead b{font-family:var(--f-display);font-weight:800;font-size:17px}
+.gstat{font-weight:700;font-size:14px;color:var(--ink-2)}
+.moves{display:flex;flex-wrap:nowrap;gap:4px 6px;overflow-x:auto;white-space:nowrap;font-variant-numeric:tabular-nums;padding:4px 2px;scrollbar-width:none;align-items:center;min-height:30px}
+.moves .mn{color:var(--ink-3);font-size:13px;margin-left:4px}
+.moves .mv{font-weight:700;font-size:15px;padding:2px 6px;border-radius:7px}
+.moves .mv i{font-style:normal;margin-left:1px}
+.moves .gqq{background:color-mix(in srgb,var(--bad) 20%,var(--surface));color:var(--bad)}
+.moves .gq{background:color-mix(in srgb,#e8912c 20%,var(--surface));color:#c0670c}
+.moves .gqx{background:color-mix(in srgb,var(--sun) 22%,var(--surface))}
+.gbtns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.coachbox{border-radius:16px;padding:12px;display:grid;gap:8px;font-size:15px;line-height:1.4;background:var(--surface-2)}
+.coachbox[hidden]{display:none}
+.coachbox.bl{background:color-mix(in srgb,var(--bad) 13%,var(--surface));border:1px solid color-mix(in srgb,var(--bad) 35%,transparent)}
+.coachbox.mi{background:color-mix(in srgb,#e8912c 14%,var(--surface))}
+.coachbox.gd{background:color-mix(in srgb,var(--good) 14%,var(--surface))}
+.better{display:block;font-weight:700;color:var(--good)}
+.pbar2{height:10px;border-radius:99px;background:var(--surface-2);overflow:hidden}.pbar2 i{display:block;height:100%;width:0;background:var(--good);transition:width .2s}
+.revlist{display:flex;flex-wrap:wrap;gap:6px}
+.rvi{border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:6px 10px;display:grid;text-align:left;font-size:13px}
+.rvi b{font-size:15px}.rvi span{color:var(--ink-2)}
+.rvi.gqq{border-color:var(--bad)}.rvi.gq{border-color:#e8912c}.rvi.on{background:var(--surface-2);box-shadow:inset 0 0 0 2px var(--ink-3)}
+.rvd{display:grid;gap:8px;font-size:15px;line-height:1.4}.rvd p{margin:0}
+.levels{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.lvl{border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:8px 4px;display:grid;justify-items:center;gap:1px;text-align:center}
+.lvl b{font:800 20px var(--f-display)}.lvl span{font-size:12px;font-weight:700;line-height:1.15}.lvl small{font-size:11px;color:var(--ink-3)}
+.lvl[aria-pressed="true"]{border-color:var(--good);background:color-mix(in srgb,var(--good) 10%,var(--surface))}
+.glist{display:grid;gap:6px}
+.grow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:9px 12px;text-align:left;font-size:14px}
+.grow em{font-style:normal;color:var(--ink-3);font-size:13px}
+.gr{font:800 13px var(--f-display);border-radius:8px;padding:3px 8px;background:var(--surface-2)}
+.gr.win{background:color-mix(in srgb,var(--good) 18%,var(--surface));color:var(--good)}.gr.loss{background:color-mix(in srgb,var(--bad) 15%,var(--surface));color:var(--bad)}
+.credits{font-size:12px;color:var(--ink-3);text-align:center;line-height:1.4;margin:0}
+.stars{display:flex;justify-content:center;gap:6px;font-size:36px;line-height:1}
+.stars i{font-style:normal;color:var(--line)}.stars i.on{color:var(--sun)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* ==PREMIUM== */
+/* Globetrotter design system: native iOS, refined. Shared by every tab (built in by tools/build_editions.py).
+   System font (SF Pro on iPhone), iOS system colors, grouped backgrounds, App Store-style rows with drawn icons,
+   translucent navigation bars, a bottom tab bar, and filled/tinted buttons. Pure restyling: no feature changes. */
+:root{
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,sans-serif;
+  --f-display:var(--font); --f-body:var(--font);
+  --bg:#f2f2f7; --surface:#ffffff; --surface-2:#f2f2f7; --fill:rgba(118,118,128,.12); --fill-2:rgba(118,118,128,.08);
+  --line:rgba(60,60,67,.14); --hair:rgba(60,60,67,.18); --sep:rgba(60,60,67,.22);
+  --ink:#000000; --ink-2:#6c6c72; --ink-3:#a1a1a8;
+  --tint:#007aff; --tint-ink:#0063d1;
+  --good:#28a745; --bad:#ff3b30; --sun:#ff9f0a; --sun-ink:#4a2a00; --hot:#ff2d55;
+  --mem:#af52de; --spd:#ff9500; --log:#30b0c7; --geo:#34a853; --wd:#ff2d55; --nm:#5856d6;
+  --m-learn:#5856d6; --m-prac:#28a745; --m-test:#ff9500;
+  --bar:rgba(249,249,249,.86); --tabbar:rgba(249,249,249,.88);
+  --elev1:0 1px 2px rgba(0,0,0,.04); --elev2:0 10px 30px -12px rgba(0,0,0,.22);
+  --r-card:16px; --r-btn:14px;
+  --ease-out:cubic-bezier(.23,1,.32,1);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#000000; --surface:#1c1c1e; --surface-2:#2c2c2e; --fill:rgba(118,118,128,.24); --fill-2:rgba(118,118,128,.16);
+  --line:rgba(84,84,88,.45); --hair:rgba(84,84,88,.55); --sep:rgba(84,84,88,.6);
+  --ink:#ffffff; --ink-2:#98989f; --ink-3:#636366;
+  --tint:#0a84ff; --tint-ink:#409cff;
+  --good:#30d158; --bad:#ff453a; --sun:#ff9f0a; --sun-ink:#3a2200; --hot:#ff375f;
+  --mem:#bf5af2; --spd:#ff9f0a; --log:#40c8e0; --geo:#30d158; --wd:#ff375f; --nm:#5e5ce6;
+  --m-learn:#5e5ce6; --m-prac:#30d158; --m-test:#ff9f0a;
+  --bar:rgba(22,22,24,.82); --tabbar:rgba(22,22,24,.86);
+  --elev1:none; --elev2:0 10px 30px -10px rgba(0,0,0,.8); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#000000; --surface:#1c1c1e; --surface-2:#2c2c2e; --fill:rgba(118,118,128,.24); --fill-2:rgba(118,118,128,.16);
+  --line:rgba(84,84,88,.45); --hair:rgba(84,84,88,.55); --sep:rgba(84,84,88,.6);
+  --ink:#ffffff; --ink-2:#98989f; --ink-3:#636366; --tint:#0a84ff; --tint-ink:#409cff;
+  --good:#30d158; --bad:#ff453a; --mem:#bf5af2; --spd:#ff9f0a; --log:#40c8e0; --geo:#30d158; --wd:#ff375f; --nm:#5e5ce6;
+  --bar:rgba(22,22,24,.82); --tabbar:rgba(22,22,24,.86); --elev1:none; --elev2:0 10px 30px -10px rgba(0,0,0,.8)}
+
+/* ---------- base ---------- */
+html,body{background:var(--bg)}
+body{font-family:var(--font);font-size:17px;letter-spacing:-.012em;-webkit-font-smoothing:antialiased;color:var(--ink)}
+.pg-world .home,.pg-world .screen.home{background:var(--bg)}
+h1,h2,h3,h4{font-family:var(--font);letter-spacing:-.022em}
+::selection{background:color-mix(in srgb,var(--tint) 28%,transparent)}
+input,textarea{caret-color:var(--tint)}
+:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+.muted{color:var(--ink-2)}
+.eyebrow,.eyebrow2{font-size:13px!important;font-weight:600!important;letter-spacing:0!important;text-transform:none!important;color:var(--ink-2)!important}
+
+/* ---------- large title + bottom tab bar ---------- */
+.brand{display:block;padding:6px 4px 2px}
+.brand>svg{display:none}
+.brand h1{font-size:34px;font-weight:700;letter-spacing:.008em;line-height:1.2}
+.pg-games #app{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+.brand,.home>.brand,.wrap>.brand{animation:none!important;transform:none!important}
+
+/* ---------- surfaces ---------- */
+.card,.tile,.glist,.hcard,.mcard,.trick,.hempty,.rank,.deck,.part,.setup,.step,.res,.cpick,.mslv,.wlshape,.hlc,.tlcard,.flbonus,.mtres,.hero,.tvg,.gblist span{
+  border:0!important;box-shadow:none!important;background:var(--surface);border-radius:var(--r-card)}
+.card{padding:16px;gap:12px}
+.card h3,.cpick h4{font-size:20px;font-weight:700;letter-spacing:-.02em}
+.tile{padding:14px;border-radius:var(--r-card)}
+.tile b{font-size:17px;font-weight:600;letter-spacing:-.02em}
+.tile span{font-size:13px;color:var(--ink-2)}
+.chip{background:var(--surface)!important;border:0!important;box-shadow:none!important;border-radius:12px!important;font-weight:600}
+.histbtn,.ib,.zbtn{background:var(--fill)!important;border:0!important;box-shadow:none!important;color:var(--tint)!important;border-radius:999px}
+.ib{border-radius:10px!important}
+hr{border:0;height:.5px;background:var(--sep)}
+
+/* ---------- buttons: filled (primary), tinted (secondary), plain ---------- */
+.btn{font-family:var(--font)!important;font-weight:600!important;font-size:17px!important;letter-spacing:-.02em!important;min-height:50px;border-radius:var(--r-btn)!important;border:0!important;
+  background:var(--fill)!important;color:var(--tint)!important;box-shadow:none!important;filter:none!important}
+.btn.go,.btn.got,.hlup,.hldn{background:var(--tint)!important;color:#fff!important}
+.btn.ghost{background:transparent!important;color:var(--tint)!important;border:0!important;box-shadow:none!important;font-weight:500!important;min-height:44px}
+.btn.small,.btn.sm{min-height:36px;font-size:15px!important;border-radius:999px!important;padding:0 14px}
+.btn[disabled]{opacity:.35}
+.btn.learn{background:color-mix(in srgb,var(--bad) 14%,transparent)!important;color:var(--bad)!important;border:0!important}
+.hlup{background:var(--good)!important}.hldn{background:var(--bad)!important}
+.link{color:var(--tint)}
+
+/* ---------- navigation bars (inner screens) ---------- */
+.bar,.gtop,.pbar,.ptop{background:var(--bar)!important;backdrop-filter:saturate(180%) blur(20px)!important;-webkit-backdrop-filter:saturate(180%) blur(20px)!important;border-bottom:0!important;box-shadow:0 .5px 0 var(--sep)!important}
+.bar .ttl,.gtop .ttl,.ptitle{font-size:17px!important;font-weight:600!important;letter-spacing:-.02em;text-align:center}
+.gtop{margin:0 -12px!important;padding:0 8px!important;min-height:50px}
+.gtop::after{display:none!important}
+.x{color:var(--tint)!important;background:transparent!important;width:44px;height:44px;border-radius:12px!important}
+.gtop .info,.timer{background:var(--fill)!important;color:var(--ink)!important;border-radius:999px!important;padding:4px 10px!important;font-size:14px!important;font-weight:600!important;opacity:1!important;font-variant-numeric:tabular-nums}
+.gtop .info:empty{display:none}
+.xp,.combo,.gtop .pill{background:var(--sun)!important;color:#fff!important;box-shadow:none!important;font-family:var(--font)!important;font-weight:700!important}
+.steps,.ptop .meter,.dprog,.xpbar{background:var(--fill)!important}
+.steps i,.ptop .meter i,.dprog i,.xpbar i{background:var(--tint)!important}
+
+/* ---------- inputs, segmented controls, sheets ---------- */
+.cin input,.nbform input,.num input,.mf input,.backup textarea{background:var(--fill)!important;border:0!important;box-shadow:none!important;border-radius:12px!important;font-family:var(--font)!important;font-weight:500!important;color:var(--ink)}
+.cin input:focus,.nbform input:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--tint) 35%,transparent)!important}
+.cinlist{border:0!important;border-radius:14px!important;box-shadow:var(--elev2)!important;background:var(--surface)!important;backdrop-filter:none!important}
+.cinlist button{font-weight:500!important;border-top:.5px solid var(--sep)!important}
+.cinlist button.on{background:var(--fill)!important}
+.seg,.levels,.seg2,.seg3,.lvls,.msmode,.digits .dgs,.ops{background:var(--fill);border-radius:10px;padding:2px;gap:2px!important}
+.seg button,.levels button,.seg2 button,.seg3 button,.lv,.dgs button,.op{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:8px!important;color:var(--ink)!important;font-weight:600!important;font-family:var(--font)!important}
+.seg button[aria-pressed="true"],.levels button[aria-pressed="true"],.seg2 button[aria-pressed="true"],.seg3 button[aria-pressed="true"],.lv[aria-pressed="true"],.dgs button[aria-pressed="true"],.op[aria-pressed="true"]{background:var(--surface)!important;color:var(--ink)!important;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)!important}
+.op[aria-pressed="true"]{color:var(--c)!important}
+.msmode span{border-radius:8px!important}
+.msmode[aria-pressed="false"] span:first-child,.msmode[aria-pressed="true"] span:last-child{background:var(--surface)!important;color:var(--ink)!important;box-shadow:0 3px 8px rgba(0,0,0,.12)!important}
+.sheet .in{border-radius:14px 14px 0 0!important;background:var(--surface)!important}
+.sheet .sh{border-bottom:.5px solid var(--sep)!important}
+.sheet .sh b{font-size:17px;font-weight:600}
+
+/* ---------- toast: an iOS HUD capsule ---------- */
+.toast{background:var(--bar)!important;color:var(--ink)!important;backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+  font-family:var(--font)!important;font-weight:600!important;font-size:15px!important;box-shadow:0 8px 28px -8px rgba(0,0,0,.35),0 0 0 .5px var(--sep)!important;border-radius:999px!important}
+.update{background:var(--tint)!important;color:#fff!important;border-radius:14px;font-family:var(--font)!important;box-shadow:var(--elev2)}
+
+/* ---------- results: a colored hero card ---------- */
+.card.center{background:var(--c,var(--tint))!important;color:#fff;padding:26px 18px 22px!important;border-radius:20px}
+.card.center .big{font-size:clamp(48px,15vw,64px)!important;font-weight:700!important;letter-spacing:-.03em!important;color:#fff!important;background:none!important;-webkit-text-fill-color:#fff;text-shadow:none!important}
+.card.center p,.card.center .muted,.card.center .eyebrow,.card.center .cheer{color:rgba(255,255,255,.88)!important}
+.card.center .cheer{font-size:17px!important;font-weight:600!important}
+.sharerow .btn{border-radius:var(--r-btn)!important}
+
+/* ================= GAMES ================= */
+.pg-games .hero{background:linear-gradient(180deg,#1e2a4a,#121a30)!important;color:#fff;border-radius:22px!important;padding:20px!important;grid-template-columns:minmax(0,1fr) auto}
+.pg-games .hero::after{display:none}
+.pg-games .hero h2{font-size:28px;font-weight:700;letter-spacing:-.02em;color:#fff;line-height:1.1}
+.pg-games .herodate{font-size:13px!important;font-weight:600;letter-spacing:0!important;text-transform:none!important;opacity:1!important;color:rgba(255,255,255,.6)}
+.pg-games .herochips span{background:rgba(255,255,255,.12)!important;backdrop-filter:none;font-weight:600;font-size:13px}
+.pg-games .heroplay{grid-column:1/-1;justify-self:stretch;justify-content:center;background:#fff!important;color:#0b1220!important;border:0;border-radius:var(--r-btn);min-height:50px;font-weight:600;font-size:17px;box-shadow:none!important;display:flex;align-items:center;gap:8px;position:relative;z-index:1}
+.pg-games .heroplay .ic{width:22px;height:22px;color:var(--c)}
+.pg-games .ring{position:relative;width:84px;height:84px}
+.pg-games .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.pg-games .ring circle{fill:none;stroke-width:8;stroke-linecap:round}
+.pg-games .ring .rbg{stroke:rgba(255,255,255,.14)}.pg-games .ring .rfg{stroke:#30d158;filter:none!important}
+.pg-games .ring b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;font-weight:700;line-height:1}
+.pg-games .ring b small{font-size:11px;font-weight:600;color:rgba(255,255,255,.6);margin-top:3px}
+.pg-games .workout{background:linear-gradient(180deg,#7b4ff2,#5a37d6)!important;box-shadow:none!important;border-radius:20px!important}
+.pg-games .workout b{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.pg-games .workout .steps3 span{background:rgba(255,255,255,.16)!important;font-weight:600;display:inline-flex;align-items:center;gap:6px;backdrop-filter:none}
+.pg-games .workout .steps3 span.done{background:#fff!important;color:#5a37d6}
+.pg-games .workout .steps3 .ic{width:16px;height:16px}
+.pg-games .sech{padding:6px 4px 0}
+.pg-games .sech h2{font-size:22px!important;font-weight:700!important;letter-spacing:-.02em}
+.pg-games .sech span{font-size:15px;color:var(--ink-2)}
+.pg-games .sech .dcount{font-size:15px!important;font-weight:500!important;color:var(--ink-2)!important}
+.pg-games .sech .dcount.all{color:var(--good)!important}
+.pg-games .dprog{height:4px;margin:0 4px}
+.pg-games .dprog i{background:var(--good)!important}
+.pg-games .glist{border-radius:var(--r-card)!important;backdrop-filter:none!important}
+.pg-games .grow{grid-template-columns:56px minmax(0,1fr) auto;gap:14px;padding:10px 14px;min-height:76px}
+.pg-games .grow+.grow::before{left:84px;height:.5px;background:var(--sep)}
+.pg-games .gi{width:56px;height:56px;border-radius:13px;font-size:0;color:#fff;text-shadow:none;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c) 78%,#fff),var(--c))!important;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)!important;display:grid;place-items:center}
+.pg-games .gi .ic{width:30px;height:30px}
+.pg-games .gt b{font-size:17px!important;font-weight:600!important;letter-spacing:-.02em}
+.pg-games .gt small{font-size:14px;color:var(--ink-2)}
+.pg-games .gr.new,.pg-games .gr.go{background:var(--fill)!important;color:var(--tint)!important;border:0!important;box-shadow:none!important;border-radius:999px;padding:6px 18px!important;font-size:15px!important;font-weight:700!important;letter-spacing:0;text-transform:uppercase}
+.pg-games .gr.done{color:var(--ink-2)!important;font-weight:600;font-size:15px}
+.pg-games .gr.done i{width:22px;height:22px;background:var(--good)!important;box-shadow:none!important;color:#fff;font-size:13px}
+.pg-games .gr.best{color:var(--ink)}.pg-games .gr.best small{font-family:var(--font);letter-spacing:0;text-transform:none;font-size:12px;color:var(--ink-2)}
+.pg-games .gr.chev{color:var(--ink-3)}
+.pg-games .foot{color:var(--ink-3)}
+/* play screen */
+.gplay{background:var(--bg)!important}
+.gplay::before{display:none!important}
+.gplay .btn.go,.gplay .cin .btn{background:var(--tint)!important;box-shadow:none!important}
+.gstage .ic{width:1.15em;height:1.15em;vertical-align:-.18em}
+/* guess rows */
+.wlrow>*{background:var(--surface)!important;box-shadow:none!important;border-radius:10px!important;font-weight:600!important}
+.wlrow.empty>*{background:var(--fill-2)!important}
+.wlrow.hit>*{background:color-mix(in srgb,var(--good) 22%,var(--surface))!important}
+.wlrow .wlpct{background:linear-gradient(90deg,color-mix(in srgb,var(--good) 28%,var(--surface)) var(--p),var(--surface) var(--p))!important}
+.wlrow .wlarr svg{fill:var(--tint)!important}
+.wlshape{background:var(--surface)!important}
+.wlshape path{fill:var(--ink)!important;stroke:var(--ink)!important}
+.wlshape.won path{fill:var(--good)!important;stroke:var(--good)!important}.wlshape.lost path{fill:var(--bad)!important;stroke:var(--bad)!important}
+.flbox{border-radius:14px!important;box-shadow:0 0 0 .5px var(--sep)!important}
+.fltiles i{background:var(--surface-2)!important;outline:2px solid var(--bg)!important}
+.flopts .btn{background:var(--surface)!important;color:var(--ink)!important}
+.gmap{border-radius:14px!important;box-shadow:none!important}
+.gzbtns button{background:var(--bar)!important;color:var(--ink)!important;border:0!important;box-shadow:0 0 0 .5px var(--sep)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.tvg,.gblist span{background:var(--surface)!important}
+.hlc{background:var(--surface)!important;padding:16px!important}
+.hlflag{border-radius:8px!important;box-shadow:0 0 0 .5px var(--sep)!important}
+.hlpop{color:var(--tint)!important;font-weight:700!important}
+.hlvs{background:var(--fill)!important;border:0!important;box-shadow:none!important;color:var(--ink-2)}
+.hlc.ok{background:color-mix(in srgb,var(--good) 16%,var(--surface))!important}.hlc.no{background:color-mix(in srgb,var(--bad) 14%,var(--surface))!important}
+.tlcur{background:var(--surface)!important;color:var(--ink)!important;box-shadow:var(--elev2)!important;border-radius:18px!important;border:0}
+.tlcur small{color:var(--ink-2);opacity:1!important}
+.tlcat{background:var(--fill)!important;color:var(--ink-2)!important;font-weight:600!important;text-transform:none!important;letter-spacing:0!important;font-size:12px!important}
+.tlcard{border:0!important}.tly{color:var(--tint)!important;font-weight:700!important}
+.tlcard.ok{background:color-mix(in srgb,var(--good) 14%,var(--surface))!important}.tlcard.no{background:color-mix(in srgb,var(--bad) 12%,var(--surface))!important}
+.tlcard.ok .tly{color:var(--good)!important}.tlcard.no .tly{color:var(--bad)!important}
+.tlslot{border:1.5px dashed color-mix(in srgb,var(--tint) 45%,transparent)!important;background:color-mix(in srgb,var(--tint) 6%,transparent)!important;color:var(--tint)!important;font-weight:600!important}
+.qnboard{box-shadow:none!important;border-radius:12px!important}
+.msboard{background:var(--sep)!important;box-shadow:none!important;border-radius:12px!important}
+.mc{background:color-mix(in srgb,var(--log) 70%,var(--surface))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)!important;border-radius:6px!important;font-family:var(--font)!important;font-weight:700!important}
+.mc.o{background:var(--surface)!important;box-shadow:none!important}
+.mc.start{background:var(--good)!important}
+.mc .ic{width:62%;height:62%}
+.mc.boom{background:var(--bad)!important;color:#fff}
+.mthead em{color:var(--ink-2)}.mthead b{font-weight:700!important}
+.mschoose .mslv b{font-weight:700}
+.gpbar{border-radius:12px!important}
+.kb button{background:var(--surface)!important;box-shadow:0 1px 0 rgba(0,0,0,.25)!important;font-family:var(--font)!important;border-radius:6px!important}
+.xwclue{border-radius:12px!important}
+.cell{box-shadow:none!important;border-radius:12px!important}
+.ds{border-radius:10px!important}
+
+/* ================= MATH & TEST 3 ================= */
+.pg-app .mode{background:var(--surface)!important;color:var(--ink)!important;box-shadow:none!important;border-radius:var(--r-card)!important}
+.pg-app .mode b{font-size:17px!important;font-weight:600!important;color:var(--ink)}
+.pg-app .mode span{color:var(--ink-2)!important;opacity:1!important}
+.pg-app .mode i{background:var(--fill)!important;color:var(--ink-2)!important;font-weight:600!important;font-family:var(--font)!important}
+.pg-app .mode .ic{background:var(--cc)!important;border-radius:12px!important}
+.pg-math .mode{border-left:0!important;grid-template-columns:44px minmax(0,1fr) auto!important}
+.pg-math .mode::before{content:"";width:44px;height:44px;border-radius:12px;grid-row:1/3;grid-column:1;background:var(--cc)}
+.pg-math .mode b,.pg-math .mode span{grid-column:2!important}
+.pg-math .mode i{grid-column:3!important}
+.pg-math .rank .badge{background:var(--sun)!important;color:#fff!important;border-radius:14px!important}
+.pg-math .pad button{background:var(--surface)!important;border:0!important;box-shadow:0 1px 0 rgba(0,0,0,.18)!important;font-family:var(--font)!important;font-weight:500!important;border-radius:12px!important}
+.pg-math .choices button{background:var(--surface)!important;border:0!important;box-shadow:none!important;font-family:var(--font)!important;font-weight:600!important}
+.pg-math .ans{border:0!important;box-shadow:none!important;background:var(--surface)!important;border-radius:16px!important}
+.pg-math .play{background:var(--bg)!important}
+.pg-math .countdown{background:color-mix(in srgb,var(--bg) 70%,transparent)!important}
+.pg-t3 .hero{background:var(--surface)!important;color:var(--ink)!important}
+.pg-t3 .hero h2{color:var(--ink)!important;font-size:24px;font-weight:700}
+.pg-t3 .hero p{color:var(--ink-2)!important}
+.pg-t3 .hero .stat{background:var(--fill-2)!important}
+.pg-t3 .hero .stat span{color:var(--ink-2)!important}.pg-t3 .hero .stat b{color:var(--ink)!important;font-weight:700}
+.pg-t3 .tpl{background:var(--c)!important;border:0!important;box-shadow:none!important;border-radius:14px!important}
+.pg-t3 .tpl b,.pg-t3 .tpl span{color:#fff!important}
+.pg-t3 .opt{background:var(--surface)!important;border:0!important;box-shadow:none!important;border-radius:12px!important}
+.pg-t3 .flip{border:0!important;box-shadow:var(--elev2)!important;border-radius:20px!important;background:var(--surface)!important}
+.pg-t3 .simp{background:var(--fill)!important;border:0!important;color:var(--tint)!important}
+.pg-t3 .model{background:color-mix(in srgb,var(--tint) 7%,var(--surface))!important;border:0!important;box-shadow:none!important}
+.pg-t3 .deck .bar2,.pg-t3 .wrow .bar2{background:var(--fill)!important}
+.pg-t3 .deck .bar2 i{background:var(--tint)!important}
+
+/* ================= WORLD / USA / EARTH ================= */
+.pg-world .next{border-radius:22px!important;box-shadow:none!important;background:linear-gradient(180deg,color-mix(in srgb,var(--cc,#34a853) 88%,#fff),var(--cc,#34a853))!important}
+.pg-world .next .eyebrow,.pg-world .daily .eyebrow,.pg-chess .next .eyebrow,.pg-cars .next .eyebrow{color:#fff!important;opacity:.8}
+.pg-world .next h2{font-weight:700;letter-spacing:-.02em}
+.pg-world .next .go{border-radius:var(--r-btn)!important;box-shadow:none!important;font-family:var(--font)!important;font-weight:600!important;color:var(--cc)!important}
+.pg-world .next svg.deco{opacity:.14}
+.pg-world .daily{color:#fff!important;background:linear-gradient(180deg,#1e2a4a,#121a30)!important;border-radius:20px!important;box-shadow:none!important}
+.pg-world .daily .dgo{background:#fff!important;color:#0b1220!important;border-radius:999px!important;box-shadow:none!important;font-family:var(--font)!important;font-weight:700!important}
+.pg-world .tile .dot{background:var(--fill)!important;box-shadow:none!important;color:var(--tint)}
+.pg-world .cbtn{border:0!important;box-shadow:none!important;background:var(--surface)!important;border-radius:14px!important;position:relative;padding-left:16px!important}
+.pg-world .cbtn::before{content:"";position:absolute;left:14px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--cc)}
+.pg-world .cbtn{padding-left:34px!important}
+.pg-world .cbtn[aria-pressed="true"]{background:color-mix(in srgb,var(--cc) 12%,var(--surface))!important}
+.pg-world .mode{border:0!important;background:var(--fill-2)!important;box-shadow:none!important;border-radius:12px!important}
+.pg-world .cpick{border:0!important;box-shadow:none!important}
+.pg-world .cchip{border:0!important;background:var(--surface)!important;box-shadow:none!important}
+.pg-world .cchip[aria-pressed="true"]{background:color-mix(in srgb,var(--cc) 16%,var(--surface))!important}
+.pg-world .panel{background:var(--bar)!important;backdrop-filter:saturate(180%) blur(24px)!important;-webkit-backdrop-filter:saturate(180%) blur(24px)!important;border-top:0!important;border-radius:14px 14px 0 0!important;box-shadow:0 -.5px 0 var(--sep),0 -10px 30px -16px rgba(0,0,0,.3)!important}
+.pg-world .panel h2{font-weight:700;letter-spacing:-.02em}
+.pg-world .wbtn{background:var(--surface)!important;border:0!important;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--wc) 60%,transparent)!important;border-radius:12px!important;margin-top:0!important}
+.pg-world .nbform input{background:var(--fill)!important}
+.pg-world .maptoast{background:var(--bar)!important;border:0!important;box-shadow:0 8px 28px -8px rgba(0,0,0,.35),0 0 0 .5px var(--sep)!important;border-radius:14px!important}
+.pg-world .stop .node{box-shadow:none!important}
+.pg-world .sech,.pg-world .histtop h1{letter-spacing:-.02em}
+.pg-world .sech{font-size:22px!important;font-weight:700!important}
+
+/* ---------- drawn icons in place of emoji ---------- */
+.pg-games .ic,.pg-games .msi,.pg-games .qcr{width:1.15em;height:1.15em;display:inline-block;vertical-align:-.2em;flex:none}
+.pg-games .workout .steps3 svg{width:15px;height:15px;display:block}
+.pg-games .herochips span{display:inline-flex;align-items:center;gap:5px}
+.pg-games .herochips .ic{color:#ff9f0a}
+.pg-games #msleft{display:inline-flex;align-items:center;gap:6px}
+.pg-games .msmode span{display:inline-flex;align-items:center;gap:5px}
+.pg-games .mc .msi{width:62%;height:62%;vertical-align:middle}
+.pg-games .mc.f .msi{color:var(--bad)}
+.pg-games .mc.mine .msi,.pg-games .mc.boom .msi{color:var(--ink)}
+.pg-games .mc.boom .msi{color:#fff}
+.pg-games .qcr{width:64%;height:64%;color:var(--ink);vertical-align:middle}
+.pg-games .qnbar .btn,.pg-games #tvhint{display:inline-flex;align-items:center;gap:5px}
+.pg-games .wlarr .wlok{width:22px;height:22px;color:var(--good)}
+.pg-games .tlh{display:inline-flex;gap:3px;align-items:center}
+.pg-games .tlh svg{width:17px;height:17px;fill:none;stroke:var(--ink-3);stroke-width:2}
+.pg-games .tlh svg.on{fill:var(--bad);stroke:var(--bad)}
+.pg-games .mc{place-items:center}
+.pg-games .mc .msi{display:block;margin:auto}
+.pg-games .mc.f .msi{width:58%;height:58%}
+.pg-games .mc.f .msi{width:72%;height:72%}
+@media (max-width:380px){.pg-games .gr.new,.pg-games .gr.go{padding:6px 13px!important}.pg-games .grow{gap:12px}}
+
+/* Math modes: a white line icon on the colored square */
+.pg-math .mode::after{content:"";width:44px;height:44px;grid-row:1/3;grid-column:1;background:#fff;-webkit-mask:var(--mi) center/24px no-repeat;mask:var(--mi) center/24px no-repeat}
+.pg-math .mode.sm{grid-template-columns:1fr!important;align-content:start;gap:4px!important}
+.pg-math .mode.sm::before,.pg-math .mode.sm::after{grid-row:1;grid-column:1;width:40px;height:40px;margin-bottom:8px}
+.pg-math .mode.sm b,.pg-math .mode.sm span{grid-column:1!important}
+.pg-math .mode[data-act="sprint"]{--mi:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2213.5%22 r=%227.5%22/%3E%3Cpath d=%22M12 9.5v4l2.5 2M10 2.5h4M12 2.5V6%22/%3E%3C/svg%3E")}
+.pg-math .mode[data-act="survival"]{--mi:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 20s-7.5-4.5-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.5-7.5 10-7.5 10z%22/%3E%3C/svg%3E")}
+.pg-math .mode[data-act="daily"],.pg-math .mode[data-act="dsprint"]{--mi:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223.5%22 y=%225%22 width=%2217%22 height=%2215.5%22 rx=%223%22/%3E%3Cpath d=%22M3.5 10h17M8 3v4M16 3v4%22/%3E%3Cpath d=%22M8.5 14.5h2M13.5 14.5h2%22/%3E%3C/svg%3E")}
+.pg-math .mode[data-act="practice"]{--mi:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%228.5%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%224.8%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%221.3%22 fill=%22black%22/%3E%3C/svg%3E")}
+.pg-math .mode[data-act="chain"]{--mi:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1%22/%3E%3Cpath d=%22M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1%22/%3E%3C/svg%3E")}
+.pg-math .mode[data-act="estimate"]{--mi:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M5 9.5c2.3-2 4.7-2 7 0s4.7 2 7 0M5 15.5c2.3-2 4.7-2 7 0s4.7 2 7 0%22/%3E%3C/svg%3E")}
+
+/* ---------- game app icons ---------- */
+.pg-games .gi{position:relative;width:56px;height:56px;border-radius:14px;background:none!important;box-shadow:none!important;overflow:visible;display:block;padding:0}
+.pg-games .gi .gico{width:100%;height:100%;display:block;border-radius:inherit;box-shadow:0 1px 2px rgba(0,0,0,.08),0 4px 10px -4px rgba(0,0,0,.22)}
+.pg-games .gi::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0) 46%);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.1),inset 0 .5px 0 rgba(255,255,255,.35)}
+.pg-games .ginf{position:absolute;right:-5px;bottom:-5px;width:24px;height:24px;border-radius:50%;background:var(--surface);display:grid;place-items:center;z-index:1;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.pg-games .ginf svg{width:15px;height:8px;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round}
+.pg-games .hgl{display:inline-block;width:28px;height:28px;border-radius:8px;overflow:hidden;flex:none}
+.pg-games .hgl .gico{width:100%;height:100%;display:block}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pg-games .gi .gico{box-shadow:none}}
+.pg-games .mc.f .msi{width:92%!important;height:92%!important}
+@media (max-width:380px){.pg-games .grow{grid-template-columns:50px minmax(0,1fr) auto}.pg-games .gi{width:50px;height:50px;border-radius:12.5px}.pg-games .grow+.grow::before{left:76px}.pg-games .gr.new,.pg-games .gr.go{padding:6px 11px!important;font-size:13px}}
+/* ==/PREMIUM== */
+/* ==MOTION== */
+/* Motion for every tab (tools/motion.css, copied in by tools/build_editions.py).
+   Rules: animate transform and opacity only; strong ease-out for anything entering; under 300 ms for UI;
+   press feedback on everything tappable; nothing grows from scale(0); frequent actions stay instant;
+   toasts use transitions so a second toast retargets instead of restarting; reduced motion keeps fades only. */
+:root{--ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1);--ease-drawer:cubic-bezier(.32,.72,0,1);--ease:var(--ease-out)}
+
+/* moving between tabs: a quick cross-fade instead of a white flash (browsers that support it) */
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:vt-out 160ms var(--ease-out) both}
+::view-transition-new(root){animation:vt-in 240ms var(--ease-out) both}
+@keyframes vt-out{to{opacity:0}}
+@keyframes vt-in{from{opacity:0;transform:translateY(6px)}}
+
+/* press feedback: everything tappable sinks a little, 160 ms */
+.btn,.tile,.grow,.cbtn,.wbtn,.opt,.deck,.mode,.next,.daily,.hero,.heroplay,.workout,.mslv,.tlslot,.flopts .btn,.choices button,.seg button,.seg2 button,.seg3 button,.op,.lv,.cchip,.chip,.histbtn,.ib,.zbtn,.simp,.tpl,.hlbtns .btn,.gzbtns button,.cinlist button,.msmode{transition:transform 160ms var(--ease-out),opacity 160ms var(--ease-out),background-color 200ms ease,box-shadow 200ms ease}
+.btn:active,.tile:active,.cbtn:active,.wbtn:active,.opt:not([disabled]):active,.deck:active,.mode:active,.next:active,.daily:active,.heroplay:active,.workout:active,.mslv:active,.tlslot:active,.choices button:active,.seg button:active,.seg2 button:active,.seg3 button:active,.op:active,.lv:active,.cchip:active,.histbtn:active,.ib:active,.zbtn:active,.simp:active,.tpl:active,.gzbtns button:active,.msmode:active{transform:scale(.97)}
+.grow:active{transform:scale(.985)}
+.hero:active{transform:none}
+/* keypads and game cells are pressed hundreds of times: instant, tiny feedback only */
+.pad button,.kb button,.dspad button,.ckeys button,.mc,.qc,.xc,.cell{transition:transform 90ms var(--ease-out)}
+.pad button:active,.kb button:active,.dspad button:active,.ckeys button:active,.mc:active,.cell:active{transform:scale(.95)}
+@media (hover:hover) and (pointer:fine){
+  .grow:hover,.tile:hover,.cbtn:hover,.opt:not([disabled]):hover,.deck:hover,.mslv:hover{background-color:color-mix(in srgb,var(--ink) 3%,var(--surface))}
+}
+
+/* toasts: transitions, so a quick second toast retargets instead of jumping */
+.toast{animation:none!important;opacity:0;transform:translateX(-50%) translateY(-10px) scale(.96);transition:opacity 180ms var(--ease-out),transform 260ms var(--ease-out)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+
+/* screens: the first view rises in once, children 40 ms apart */
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@keyframes fadein{from{opacity:0}}
+.wrap.enter>*,.gstage.enter>*{animation:rise 280ms var(--ease-out) both}
+.wrap.enter>*:nth-child(2){animation-delay:40ms}.wrap.enter>*:nth-child(3){animation-delay:80ms}.wrap.enter>*:nth-child(4){animation-delay:120ms}.wrap.enter>*:nth-child(5){animation-delay:160ms}.wrap.enter>*:nth-child(n+6){animation-delay:200ms}
+.gstage.enter>*>*{animation:rise 280ms var(--ease-out) both}
+.gstage.enter>*>*:nth-child(2){animation-delay:40ms}.gstage.enter>*>*:nth-child(3){animation-delay:80ms}.gstage.enter>*>*:nth-child(4){animation-delay:120ms}.gstage.enter>*>*:nth-child(n+5){animation-delay:160ms}
+/* home lists cascade in on first view */
+.wrap.enter .glist>.grow{animation:rise 260ms var(--ease-out) both}
+.wrap.enter .glist>.grow:nth-child(2){animation-delay:30ms}.wrap.enter .glist>.grow:nth-child(3){animation-delay:60ms}.wrap.enter .glist>.grow:nth-child(4){animation-delay:90ms}.wrap.enter .glist>.grow:nth-child(5){animation-delay:120ms}.wrap.enter .glist>.grow:nth-child(6){animation-delay:150ms}.wrap.enter .glist>.grow:nth-child(n+7){animation-delay:180ms}
+/* World / USA / Earth home comes back with the same cascade */
+.pg-world .home:not([hidden])>*{animation:rise 280ms var(--ease-out) both}
+.pg-world .home:not([hidden])>*:nth-child(2){animation-delay:40ms}.pg-world .home:not([hidden])>*:nth-child(3){animation-delay:80ms}.pg-world .home:not([hidden])>*:nth-child(4){animation-delay:120ms}.pg-world .home:not([hidden])>*:nth-child(n+5){animation-delay:160ms}
+
+/* a game opening: the play screen settles in (closing stays instant, faster than opening) */
+@keyframes playin{from{opacity:0;transform:translateY(10px) scale(.985)}}
+.gplay.opening,.pg-math .play.opening{animation:playin 260ms var(--ease-out) both}
+
+/* bottom sheets (z table, t table, calculator): an iOS drawer curve */
+@keyframes sheetup{from{transform:translateY(100%)}}
+.sheet:not([hidden]){animation:fadein 200ms var(--ease-out) both}
+.sheet:not([hidden]) .in{animation:sheetup 340ms var(--ease-drawer) both}
+
+/* results: the score lands, the rest follows */
+@keyframes land{from{opacity:0;transform:scale(.9)}}
+.card.center .big{animation:land 320ms var(--ease-out) 60ms both}
+/* feedback blocks and model answers appear instead of teleporting */
+.fb,.model,.simple,.flbonus,.mtres,.tlcur,.tvmsg{animation:rise 220ms var(--ease-out) both}
+
+/* guess rows (Worldle, Flagle, Statele): the newest row's tiles flip in left to right */
+@keyframes tilein{from{opacity:0;transform:translateY(6px) scale(.96)}}
+.wlrow.reveal>*{animation:tilein 280ms var(--ease-out) both}
+.wlrow.reveal>*:nth-child(2){animation-delay:70ms}.wlrow.reveal>*:nth-child(3){animation-delay:140ms}.wlrow.reveal>*:nth-child(4){animation-delay:210ms}
+/* Higher or Lower: the next challenger slides up */
+.hl .hlb{animation:rise 260ms var(--ease-out) both}
+/* small pops for placing things */
+@keyframes pop{from{opacity:0;transform:scale(.8)}}
+.qc.qq,.mc.f{animation:pop 180ms var(--ease-out) both}
+.mc.o.rv{animation:pop 220ms var(--ease-out) var(--d,0ms) both}
+.gmap .mtpin{transform-box:fill-box;transform-origin:center;animation:pop 200ms var(--ease-out) both}
+.gmap .mtcity{transform-box:fill-box;transform-origin:center;animation:pop 240ms var(--ease-out) 120ms both}
+.tlcard.ok,.tlcard.no{animation:pop 240ms var(--ease-out) both}
+.gr.done i{animation:pop 260ms var(--ease-out) both}
+/* the Today ring fills in on first view */
+@keyframes ringfill{from{stroke-dashoffset:var(--c0)}}
+.wrap.enter .ring .rfg{animation:ringfill 700ms var(--ease-out) 150ms both}
+
+
+/* ================= MOTION 2: springs, depth and continuity ================= */
+:root{--ease-spring:cubic-bezier(.3,1.25,.5,1);--ease-snap:cubic-bezier(.25,1.2,.45,1)}
+@supports (transition-timing-function:linear(0,1)){:root{
+  --ease-spring:linear(0,.006,.025 2.8%,.101 6.1%,.539 18.9%,.721 25.3%,.849 31.5%,.937 38.1%,.968 41.8%,.991 45.7%,1.006 50.1%,1.015 55%,1.017 63.9%,1.001 85.9%,1);
+  --ease-snap:linear(0,.02 1.8%,.09 4%,.48 13%,.74 19.6%,.9 26%,1.03 34.8%,1.07 41.2%,1.08 47.5%,1.04 61%,.99 78%,1)}}
+
+/* press and release: down fast, back with a little spring */
+.btn,.tile,.grow,.cbtn,.wbtn,.opt,.deck,.mode,.next,.daily,.heroplay,.mslv,.tlslot,.flopts .btn,.choices button,.op,.lv,.chip,.histbtn,.ib,.zbtn,.simp,.tpl,.hlbtns .btn,.gzbtns button,.cinlist button,.tabbar a,.x,.gr,.levels button,.seg button,.seg2 button,.seg3 button{transition:transform 460ms var(--ease-spring),background-color 200ms ease,color 200ms ease,box-shadow 200ms ease,opacity 200ms ease}
+.btn:active,.tile:active,.cbtn:active,.wbtn:active,.opt:not([disabled]):active,.deck:active,.mode:active,.next:active,.daily:active,.heroplay:active,.mslv:active,.tlslot:active,.choices button:active,.op:active,.lv:active,.chip:active,.histbtn:active,.ib:active,.zbtn:active,.simp:active,.tpl:active,.gzbtns button:active,.cinlist button:active,.x:active{transform:scale(.96);transition:transform 90ms var(--ease-out),background-color 90ms ease}
+.grow:active{transform:scale(.975);transition:transform 90ms var(--ease-out),background-color 90ms ease;background-color:color-mix(in srgb,var(--ink) 5%,var(--surface))!important}
+.grow:active .gi{transform:scale(.92)}
+.gi{transition:transform 460ms var(--ease-spring)}
+
+/* the tab bar stays put while the page under it changes */
+.tabbar{view-transition-name:tabbar}
+::view-transition-old(tabbar),::view-transition-new(tabbar){animation:none;mix-blend-mode:normal}
+::view-transition-group(tabbar){animation:none}
+body .tabbar a{transition:transform 460ms var(--ease-spring),color 200ms ease}
+body .tabbar a:active{transform:scale(.86);transition:transform 90ms var(--ease-out)}
+.tabbar a svg{transition:transform 460ms var(--ease-spring)}
+@keyframes tabpop{0%{transform:scale(.72)}55%{transform:scale(1.12)}100%{transform:scale(1)}}
+.tabbar.arrived a[aria-current="page"] svg{animation:tabpop 520ms var(--ease-out) 60ms both}
+.tabbar a span{transition:color 200ms ease}
+
+/* the compact title that takes over when the large title scrolls away */
+.navc{position:fixed;left:0;right:0;top:0;z-index:14;height:calc(44px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);display:grid;place-items:center;pointer-events:none;
+  background:var(--glass,rgba(249,249,251,.82));backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);border-bottom:.5px solid var(--line);
+  opacity:0;transition:opacity 220ms var(--ease-out)}
+.navc span{font:600 17px/1 var(--f-body,-apple-system,system-ui,sans-serif);letter-spacing:-.02em;color:var(--ink);transform:translateY(6px);opacity:0;transition:transform 320ms var(--ease-out),opacity 220ms var(--ease-out)}
+.navc.on{opacity:1}.navc.on span{transform:none;opacity:1}
+.playing .navc,.pg-world:has(#home[hidden]) .navc{display:none}
+
+/* opening a game or lesson: it grows out of the spot you tapped */
+@keyframes zoomopen{from{opacity:0;transform:scale(.88);border-radius:28px}to{opacity:1;transform:none;border-radius:0}}
+.gplay.opening,.pg-math .play.opening{transform-origin:var(--tapx,50%) var(--tapy,50%);animation:zoomopen 380ms var(--ease-drawer) both}
+.pg-world #play:not([hidden]){transform-origin:var(--tapx,50%) var(--tapy,50%);animation:zoomopen 380ms var(--ease-drawer) both}
+.pg-world #home:not([hidden]){animation:fadein 220ms var(--ease-out) both}
+
+/* sections rise in as they come into view */
+.sr{opacity:0;transform:translateY(22px) scale(.985)}
+.sr.in{opacity:1;transform:none;transition:opacity 420ms var(--ease-out),transform 620ms var(--ease-drawer)}
+
+/* segmented controls: one thumb slides between options */
+.hasthumb{position:relative;isolation:isolate}
+.segthumb{position:absolute;left:0;top:0;z-index:-1;border-radius:8px;background:var(--surface);box-shadow:0 3px 8px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04);pointer-events:none;
+  transition:transform 420ms var(--ease-spring),width 420ms var(--ease-spring),height 300ms var(--ease-out)}
+:root body .hasthumb.hasthumb>button[aria-pressed="true"]{background:transparent!important;box-shadow:none!important}
+.hasthumb>button{position:relative;transition:color 200ms ease,transform 460ms var(--ease-spring)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .segthumb{background:#636366}}
+:root[data-theme="dark"] .segthumb{background:#636366}
+.msmode{position:relative;isolation:isolate}
+body .msmode::before{content:"";position:absolute;z-index:-1;top:2px;bottom:2px;left:2px;width:calc(50% - 3px);border-radius:8px;background:var(--surface);box-shadow:0 3px 8px rgba(0,0,0,.12);transition:transform 420ms var(--ease-spring)}
+body .msmode[aria-pressed="true"]::before{transform:translateX(calc(100% + 2px))}
+:root body .msmode.msmode span{flex:1;justify-content:center;background:transparent!important;box-shadow:none!important;transition:color 200ms ease}
+:root body .msmode[aria-pressed="false"] span:last-child,:root body .msmode[aria-pressed="true"] span:first-child{color:var(--ink-3)!important}
+
+/* answers: right springs up, wrong shakes */
+@keyframes okpop{0%{transform:scale(1)}35%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes noshake{0%,100%{transform:translateX(0)}15%{transform:translateX(-7px)}35%{transform:translateX(6px)}55%{transform:translateX(-4px)}75%{transform:translateX(2px)}}
+.fb-ok{animation:okpop 420ms var(--ease-spring) both!important}
+.fb-no{animation:noshake 420ms var(--ease-out) both!important}
+.btn.right,.hlc.ok,.cell.ok,.nmres.ok,.pg-math .ans.ok{animation:okpop 440ms var(--ease-spring) both}
+.btn.wrong,.hlc.no,.cell.no,.nmres.no,.xc.wrong,.pg-math .ans.no{animation:noshake 420ms var(--ease-out) both}
+
+/* the success flash glows in from the edges instead of a flat tint */
+.flash.on{animation-timing-function:var(--ease-out)!important}
+
+/* progress fills grow from empty on first view */
+@keyframes growx{from{transform:scaleX(0)}}
+.dprog i,.pg-math .rank .bar i,.pg-math .xpbar i{transform-origin:left center;animation:growx 900ms var(--ease-drawer) 200ms both}
+.dprog i{transition:width 700ms var(--ease-drawer)}
+
+/* the Today card: the play button breathes once to point you at it, chips follow the title */
+.herochips span{animation:rise 380ms var(--ease-out) both}
+.herochips span:nth-child(2){animation-delay:70ms}
+.wrap.enter .heroplay{animation:rise 420ms var(--ease-out) 160ms both}
+.hgl{transition:transform 460ms var(--ease-spring)}.heroplay:active .hgl{transform:scale(.85) rotate(-6deg)}
+.ring b{animation:land 520ms var(--ease-spring) 120ms both}
+
+/* home rows: icons land a beat after their rows */
+.wrap.enter .glist>.grow .gi{animation:iconin 520ms var(--ease-spring) both;animation-delay:inherit}
+@keyframes iconin{from{opacity:0;transform:scale(.6) rotate(-8deg)}}
+.wrap.enter .glist>.grow:nth-child(1) .gi{animation-delay:60ms}.wrap.enter .glist>.grow:nth-child(2) .gi{animation-delay:90ms}.wrap.enter .glist>.grow:nth-child(3) .gi{animation-delay:120ms}.wrap.enter .glist>.grow:nth-child(4) .gi{animation-delay:150ms}.wrap.enter .glist>.grow:nth-child(5) .gi{animation-delay:180ms}.wrap.enter .glist>.grow:nth-child(n+6) .gi{animation-delay:210ms}
+.sr.in .grow .gi{animation:iconin 520ms var(--ease-spring) both}
+.sr.in .grow:nth-child(2) .gi{animation-delay:40ms}.sr.in .grow:nth-child(3) .gi{animation-delay:80ms}.sr.in .grow:nth-child(4) .gi{animation-delay:120ms}.sr.in .grow:nth-child(5) .gi{animation-delay:160ms}.sr.in .grow:nth-child(n+6) .gi{animation-delay:200ms}
+.gr.done i{animation:pop 420ms var(--ease-spring) both}
+
+/* results: the card lifts in, the score lands with a spring, then the rest */
+.gstage.enter .card.center,.wrap.enter .card.center{animation:resultin 520ms var(--ease-drawer) both}
+@keyframes resultin{from{opacity:0;transform:translateY(24px) scale(.96)}}
+.card.center .big{animation:land 560ms var(--ease-spring) 140ms both}
+.card.center .cheer{animation:rise 360ms var(--ease-out) 320ms both}
+.sharerow{animation:rise 360ms var(--ease-out) 380ms both}
+
+/* World / USA / Earth: lesson cards and the map breathe in */
+.pg-world .next .go{transition:transform 460ms var(--ease-spring)}
+.pg-world .next svg.deco{animation:spin 60s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* closing a game: home settles back in under you */
+@keyframes homeback{from{opacity:.4;transform:scale(.965)}}
+.wrap.back{animation:homeback 360ms var(--ease-drawer) both}
+
+/* game screens: the top bar slides down, the stage follows */
+@keyframes bardown{from{opacity:0;transform:translateY(-8px)}}
+.gplay.opening .gtop{animation:bardown 320ms var(--ease-out) 80ms both}
+
+/* the game boards settle in cell by cell */
+.gplay.opening .msboard,.gplay.opening .qboard,.gplay.opening .board,.gplay.opening .grid{animation:boardin 520ms var(--ease-spring) 120ms both}
+@keyframes boardin{from{opacity:0;transform:scale(.94)}}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:150ms!important;animation-delay:0ms!important;transition-duration:120ms!important}
+  .wrap.enter>*,.gstage.enter>*,.gstage.enter>*>*,.wrap.enter .glist>.grow,.pg-world .home:not([hidden])>*,.fb,.model,.simple,.hl .hlb,.wlrow.reveal>*,.card.center .big,.gplay.opening{animation-name:fadein!important}
+  .sheet:not([hidden]) .in{animation:none!important}
+  ::view-transition-old(root),::view-transition-new(root){animation:none!important}
+  .btn:active,.tile:active,.grow:active,.mode:active,.next:active{transform:none!important}
+  .gplay.opening,.pg-math .play.opening,.pg-world #play:not([hidden]),.wrap.back,.card.center,.card.center .big,.gi,.ring b,.herochips span,.heroplay{animation-name:fadein!important}
+  .fb-ok,.fb-no,.btn.right,.btn.wrong,.hlc.ok,.hlc.no,.tabbar.arrived a svg,.pg-world .next svg.deco{animation:none!important}
+  .sr{opacity:1;transform:none}
+  .segthumb,.msmode::before{transition:none}
+}
+/* ==/MOTION== */
+/* ==NATIVE== */
+/* The native finish: iOS system colors and type, a translucent bottom tab bar, large titles, inset grouped lists.
+   Shared by every tab (tools/native.css, copied in by tools/build_editions.py after the premium and motion layers). */
+:root{
+  --bg:#f2f2f7; --surface:#ffffff; --surface-2:#f2f2f7; --line:rgba(60,60,67,.16);
+  --ink:#1c1c1e; --ink-2:#6c6c70; --ink-3:#8e8e93;
+  --good:#28b04f; --bad:#ff3b30; --sun:#ffb800; --tint:#007aff;
+  --hair:rgba(60,60,67,.13); --glass:rgba(249,249,251,.82);
+  --elev1:0 .5px 0 rgba(0,0,0,.04),0 1px 3px rgba(0,0,0,.05);
+  --elev2:0 1px 2px rgba(0,0,0,.05),0 12px 32px -14px rgba(0,0,0,.22);
+  --bg-grad:none;
+  --f-body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Figtree","Inter",system-ui,sans-serif;
+  --f-display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Figtree","Inter",system-ui,sans-serif;
+  --f-round:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#000000; --surface:#1c1c1e; --surface-2:#2c2c2e; --line:rgba(84,84,88,.55);
+  --ink:#ffffff; --ink-2:#aeaeb2; --ink-3:#8e8e93;
+  --good:#30d158; --bad:#ff453a; --sun:#ffd60a; --tint:#0a84ff;
+  --hair:rgba(255,255,255,.09); --glass:rgba(22,22,24,.78);
+  --elev1:none; --elev2:0 18px 40px -18px rgba(0,0,0,.9);
+  --bg-grad:none}}
+:root[data-theme="dark"]{
+  --bg:#000000; --surface:#1c1c1e; --surface-2:#2c2c2e; --line:rgba(84,84,88,.55);
+  --ink:#ffffff; --ink-2:#aeaeb2; --ink-3:#8e8e93;
+  --good:#30d158; --bad:#ff453a; --sun:#ffd60a; --tint:#0a84ff;
+  --hair:rgba(255,255,255,.09); --glass:rgba(22,22,24,.78);
+  --elev1:none; --elev2:0 18px 40px -18px rgba(0,0,0,.9); --bg-grad:none}
+html,body,.pg-app,.pg-world .home,.gplay,.pg-math .play{background:var(--bg)!important}
+body{font-family:var(--f-body);-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+h1,h2,h3,b{letter-spacing:-.02em}
+
+/* large title: no logo, iOS size and tracking; the old pill tabs give way to the tab bar */
+.brand>svg,.brand>.logo{display:none}
+.brand h1{font-family:var(--f-display);font-size:34px;font-weight:800;letter-spacing:-.035em;line-height:1.1}
+.brand .tabs,nav.tabs{display:none!important}
+.has-tabbar .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+.has-tabbar.pg-world .home{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+
+/* the tab bar */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));padding:7px max(6px,env(safe-area-inset-right,0px)) calc(5px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));
+  background:var(--glass);backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);border-top:.5px solid var(--line)}
+.tabbar a{display:grid;justify-items:center;gap:3px;text-decoration:none;color:var(--ink-3);font:600 10.5px/1.15 var(--f-body);letter-spacing:.005em;-webkit-tap-highlight-color:transparent;padding:2px 0;transition:transform 120ms var(--ease-out,ease-out)}
+.tabbar a:active{transform:scale(.92)}
+.tabbar svg{width:27px;height:27px;display:block}
+.tabbar a[aria-current="page"]{color:var(--tint)}
+.tabbar a[aria-current="page"] .o{display:none}.tabbar a:not([aria-current="page"]) .f{display:none}
+.playing .tabbar,.pg-world:has(#home[hidden]) .tabbar{display:none}
+@media (prefers-reduced-transparency: reduce){.tabbar{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+/* numbers in the rounded face, like Fitness */
+.big,.ring b,.fillcount,.xp,.stat b,.rank .badge,.mode i,.gr,.cbar,.result .nums b,.hlpop,.timer,.gtop .info,.bignum,.score,.pts,.tly{font-family:var(--f-round)!important}
+
+/* surfaces: flat cards on the grouped background, no web-y shadows */
+.card,.tile,.glist,.trick,.mcard,.hcard,.hempty,.chip,.histbtn,.deck,.part,.setup,.step,.mslv,.tlcard,.hlc,.cbtn,.wlshape,.flbonus,.mtres,.rank,.choices button,.opt,.cchip{box-shadow:var(--elev1)!important;border-color:var(--hair)!important}
+.card,.glist{border-radius:20px}
+.tile{border-radius:18px}
+
+/* buttons: iOS filled style */
+.btn{background:var(--ink)!important;color:var(--surface)!important;box-shadow:none!important;border-radius:14px;font-family:var(--f-body);font-weight:700;letter-spacing:-.01em}
+.btn.go{background:var(--good)!important;color:#fff!important}
+.btn.ghost{background:color-mix(in srgb,var(--ink) 6%,transparent)!important;color:var(--ink)!important;border:0!important}
+.gplay .btn.go,.gplay .cin .btn{background:var(--gc,var(--good))!important;color:#fff!important}
+.flopts .btn{background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--hair)!important}
+.flopts .btn.right{background:var(--good)!important;color:#fff!important}.flopts .btn.wrong{background:var(--bad)!important;color:#fff!important}
+.hlup{background:var(--good)!important;color:#fff!important}.hldn{background:var(--bad)!important;color:#fff!important}
+.heroplay{font-family:var(--f-body)!important}
+
+/* glass bars: lighter and quieter */
+.gtop,.pg-app .bar,.pg-world .pbar{background:var(--glass)!important;border-bottom:.5px solid var(--line)!important}
+.gtop::after{opacity:.55}
+.gplay::before{opacity:.6}
+
+/* section headers like iOS grouped lists */
+.sech h2{font-size:22px;font-weight:700;letter-spacing:-.025em}
+.sech span{color:var(--ink-3)}
+
+/* game icons: white glyphs on the game's color, an iOS-style squircle */
+.gi{border-radius:11px;color:#fff;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 78%,#fff),var(--c))!important;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)!important}
+.gi svg{width:25px;height:25px;display:block}
+.grow{min-height:64px}
+.gr.new{background:var(--tint)!important;color:#fff!important;font-family:var(--f-body)!important;font-weight:700;padding:6px 16px;font-size:14px;box-shadow:none!important}
+.gr.go{border-color:var(--tint)!important;color:var(--tint)!important;font-family:var(--f-body)!important;font-weight:700}
+.gr.done{font-weight:600}
+.gr.done i{background:var(--good)!important;box-shadow:none!important}
+.gr.chev{font-family:var(--f-body)!important;color:#c7c7cc}
+
+/* the Today card and workout: keep their color, drop the heavy glow */
+.hero{box-shadow:0 14px 34px -20px rgba(22,33,63,.7)!important}
+.workout{box-shadow:0 14px 30px -20px color-mix(in srgb,var(--mem) 80%,transparent)!important}
+.dprog i{background:var(--good)!important}
+
+/* inputs */
+.cin input,.nbform input{border-radius:12px!important;background:var(--surface)!important;font-family:var(--f-body)!important}
+.cin input:focus,.nbform input:focus{border-color:var(--tint)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--tint) 25%,transparent)!important}
+
+/* segmented controls */
+.msmode,.seg,.seg2,.seg3{border-radius:10px}
+/* ==/NATIVE== */
+</style>
+</head>
+<body class="pg-app pg-cars">
+<button class="update" id="updBtn" hidden>A new version is ready. Tap to update.</button>
+<main class="wrap" id="app"></main>
+<section class="play" id="play" hidden aria-label="Car lesson">
+  <div class="ptop"><button class="x" id="pclose" aria-label="Close"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><div class="pbar"><i id="pfill"></i></div><span id="pcount"></span></div>
+  <div class="stage" id="stage" hidden></div>
+  <div class="panel" id="panel"></div>
+</section>
+<script>
+/* ==BACKUP== */
+/* One backup for the whole app: every tab (World, USA, Earth, Math, Games, Elements, Chess, Cars) keeps its progress in this
+   phone's storage under a "globetrotter." key, so one code carries all of it to a new phone.
+   Codes start with GTZ1: (compressed) or GT1: (plain). Copy the code, or save it as a file. */
+const GT_BK=(()=>{
+  const PFX="globetrotter.";
+  const b64=u8=>{ let s=""; for(let i=0;i<u8.length;i+=0x8000) s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return btoa(s); };
+  const unb64=t=>{ const s=atob(t), u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; };
+  function collect(){ const d={}; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k&&k.startsWith(PFX)) d[k]=localStorage.getItem(k); } }catch(e){} return d; }
+  async function make(){
+    const json=JSON.stringify({v:1,at:Date.now(),d:collect()});
+    if(window.CompressionStream&&window.DecompressionStream){ try{
+      const buf=await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
+      return "GTZ1:"+b64(new Uint8Array(buf)); }catch(e){} }
+    return "GT1:"+btoa(unescape(encodeURIComponent(json))); }
+  async function read(code){
+    code=String(code||"").replace(/\s+/g,""); let json;
+    if(code.startsWith("GTZ1:")){ if(!window.DecompressionStream) throw new Error("old");
+      json=await new Response(new Blob([unb64(code.slice(5))]).stream().pipeThrough(new DecompressionStream("gzip"))).text(); }
+    else if(code.startsWith("GT1:")) json=decodeURIComponent(escape(atob(code.slice(4))));
+    else return null;
+    const o=JSON.parse(json); if(!o||typeof o.d!=="object") throw new Error("bad"); return o; }
+  function apply(o){ Object.entries(o.d).forEach(([k,v])=>{ if(k.startsWith(PFX)&&typeof v==="string") localStorage.setItem(k,v); });
+    // until the page reloads, stop this tab from saving its old in-memory progress over what was just restored
+    const set=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){ if(String(k).startsWith(PFX)) return; return set.call(this,k,v); }; }
+  const TABS=[["globetrotter.v1","World"],["globetrotter.usa.v1","USA"],["globetrotter.earth.v1","Earth"],["globetrotter.math.v1","Math"],["globetrotter.brain.v1","Games"],["globetrotter.elements.v1","Elements"],["globetrotter.chess.v1","Chess"],["globetrotter.cars.v1","Cars"]];
+  const tabsIn=d=>TABS.filter(([k])=>d[k]).map(([,n])=>n);
+  const CSS=`.gtbk{display:grid;gap:10px}.gtbk .gtrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.gtbk .gtpane{display:grid;gap:10px;background:var(--surface-2);border-radius:14px;padding:12px;font-size:14px;color:var(--ink-2)}
+.gtbk textarea{width:100%;min-height:84px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:12px ui-monospace,Menlo,monospace;padding:8px;resize:vertical;box-sizing:border-box}
+.gtbk .gtmsg{font-size:14px;font-weight:700;min-height:18px}.gtbk .gtmsg.ok{color:var(--good)}.gtbk .gtmsg.no{color:var(--bad)}
+.gtbk .gtfile{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.gtbk [hidden]{display:none!important}`;
+  /* the backup/restore panel; opts.legacy(code) can restore an older single-tab code */
+  function ui(box,opts={}){
+    if(!document.getElementById("gtbkcss")){ const st=document.createElement("style"); st.id="gtbkcss"; st.textContent=CSS; document.head.appendChild(st); }
+    box.classList.add("gtbk");
+    box.innerHTML=`<div class="gtrow"><button class="btn ghost" data-g="bk" type="button">Back up progress</button><button class="btn ghost" data-g="rs" type="button">Restore</button></div>
+    <div class="gtpane" data-p="bk" hidden><span>One code holds your progress from every tab: World, USA, Earth, Math and Games. Keep it in Notes, email it to yourself, or save it as a file. On a new phone, open the app, tap Restore and paste it.</span>
+      <textarea readonly data-t="code" aria-label="Backup code">Making your code…</textarea>
+      <div class="gtrow"><button class="btn" data-g="copy" type="button">Copy code</button><button class="btn ghost" data-g="file" type="button">Save as file</button></div><span class="gtmsg" data-m="bk"></span></div>
+    <div class="gtpane" data-p="rs" hidden><span>Paste a backup code, or open a backup file. It replaces the progress on this phone for the tabs in the backup.</span>
+      <textarea data-t="in" placeholder="Paste code here" aria-label="Paste backup code"></textarea>
+      <div class="gtrow"><button class="btn" data-g="go" type="button">Restore progress</button><button class="btn ghost" data-g="open" type="button">Open a file</button><input class="gtfile" type="file" accept=".txt,text/plain" data-t="f"></div><span class="gtmsg" data-m="rs"></span></div>`;
+    const q=s=>box.querySelector(s), msg=(w,t,k)=>{ const m=q(`[data-m="${w}"]`); m.textContent=t; m.className="gtmsg "+(k||""); };
+    let code="";
+    const fileName=()=>{ const d=new Date(); return `globetrotter-backup-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}.txt`; };
+    box.addEventListener("click",async e=>{ const b=e.target.closest("[data-g]"); if(!b) return; const g=b.dataset.g;
+      if(g==="bk"){ q('[data-p="rs"]').hidden=true; const p=q('[data-p="bk"]'); p.hidden=!p.hidden; if(p.hidden) return;
+        opts.beforeBackup&&opts.beforeBackup(); msg("bk","");
+        code=await make(); q('[data-t="code"]').value=code;
+        const tabs=tabsIn(collect()); msg("bk",tabs.length?`Includes: ${tabs.join(", ")}`:"Nothing to back up yet.","ok"); }
+      if(g==="rs"){ q('[data-p="bk"]').hidden=true; const p=q('[data-p="rs"]'); p.hidden=!p.hidden; msg("rs",""); }
+      if(g==="copy"){ const t=q('[data-t="code"]');
+        try{ await navigator.clipboard.writeText(t.value); b.textContent="Copied"; setTimeout(()=>b.textContent="Copy code",1500); }catch(err){ t.focus(); t.select(); msg("bk","Select all and copy the code.",""); } }
+      if(g==="file"){ const blob=new Blob([code],{type:"text/plain"}), name=fileName();
+        try{ const f=new File([blob],name,{type:"text/plain"}); if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:"Globetrotter backup"}); return; } }catch(err){ if(err&&err.name==="AbortError") return; }
+        const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
+        msg("bk","Saved. Look for it in your Downloads or Files.","ok"); }
+      if(g==="open") q('[data-t="f"]').click();
+      if(g==="go") restore(q('[data-t="in"]').value);
+    });
+    q('[data-t="f"]').addEventListener("change",async e=>{ const f=e.target.files&&e.target.files[0]; if(!f) return; const t=await f.text(); q('[data-t="in"]').value=t.trim(); restore(t); e.target.value=""; });
+    async function restore(raw){
+      raw=String(raw||"").trim(); if(!raw){ msg("rs","Paste a code first.","no"); return; }
+      try{ const o=await read(raw);
+        if(!o){ if(opts.legacy&&opts.legacy(raw)){ msg("rs","Progress restored.","ok"); return; } throw new Error("bad"); }
+        const tabs=tabsIn(o.d); if(!tabs.length) throw new Error("empty");
+        apply(o); msg("rs",`Restored: ${tabs.join(", ")}. Reloading…`,"ok"); setTimeout(()=>location.reload(),900); }
+      catch(err){ msg("rs",err&&err.message==="old"?"This phone's browser is too old to open that code. Update iOS or Android and try again.":err&&err.message==="empty"?"That backup has no progress in it.":"That code didn't work. Copy the whole thing, starting with GTZ1: or GT1:.","no"); } }
+  }
+  return {make,read,apply,ui,collect};
+})();
+/* ==/BACKUP== */
+/* ================= CARS: learn how a car works, so the mechanic makes sense =================
+   Lessons (cards with diagrams, then questions), a daily review that brings back what you missed,
+   tap-the-part diagrams with an animated engine, and an A-Z glossary. */
+const APP_VERSION="2026.12.18-1114";
+const LS="globetrotter.cars.v1";
+const $=id=>document.getElementById(id);
+const app=$('app'), play=$('play'), panel=$('panel'), stage=$('stage');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuffle=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+/* Diagrams: plain SVG built from parts. Every tappable part is <g class="pt" data-p="id">.
+   PARTS holds the names and one-line descriptions used by explore mode, quizzes and the glossary. */
+const PARTS={
+ car:{title:"The whole car",sub:"Seen from above, front at the top. This one is rear-wheel drive.",p:{
+  engine:["Engine","Burns fuel and air to spin the crankshaft. Everything starts here."],
+  radiator:["Radiator","At the very front. Air rushing through it cools the engine's coolant."],
+  battery:["Battery","12-volt box that powers the starter and the electronics when the engine is off."],
+  transmission:["Transmission","Bolted behind the engine. Picks the gear so the engine can stay in its happy rpm range."],
+  driveshaft:["Driveshaft","Spinning tube that carries power from the transmission to the rear differential."],
+  diff:["Differential","Gearbox between the drive wheels. Turns power 90° and lets the wheels spin at different speeds in a turn."],
+  axle:["Axle shafts","Carry power from the differential out to each drive wheel."],
+  wheel:["Wheels and tires","The only parts that touch the road."],
+  rack:["Steering rack","Turns the steering wheel's rotation into a side-to-side push on the front wheels."],
+  tank:["Fuel tank","Holds the gas. The fuel pump sits inside it."],
+  exhaust:["Exhaust pipe","Carries burned gases from the engine to the back of the car."],
+  cat:["Catalytic converter","Turns the worst exhaust gases into less harmful ones. Full of precious metals."],
+  muffler:["Muffler","Quiets the exhaust. A hole in it makes the car loud."]}},
+ cyl:{title:"Inside one cylinder",sub:"A cut through one cylinder. Press play to watch the four strokes.",p:{
+  piston:["Piston","Slides up and down in the cylinder. The burning fuel shoves it down."],
+  rings:["Piston rings","Springy rings around the piston that seal it against the cylinder wall and scrape oil."],
+  rod:["Connecting rod","Links the piston to the crankshaft."],
+  crank:["Crankshaft","Turns the pistons' up-and-down motion into spinning. It drives the transmission."],
+  plug:["Spark plug","Makes the spark that lights the air-fuel mix. Gas engines only."],
+  ivalve:["Intake valve","Opens to let air and fuel into the cylinder."],
+  xvalve:["Exhaust valve","Opens to let burned gas out."],
+  cam:["Camshafts","Spinning shafts with bumps (lobes) that push the valves open at the right moment."],
+  head:["Cylinder head","The lid on top of the cylinders. Holds the valves, camshafts and spark plugs."],
+  block:["Engine block","The heavy main body of the engine. The cylinders are bored into it."],
+  chamber:["Combustion chamber","The space above the piston where the air-fuel mix burns."],
+  pan:["Oil pan","Bottom of the engine. Holds the oil when it drains down."]}},
+ brake:{title:"Disc brake",sub:"Left: the brake behind the wheel. Right: a cut through it.",p:{
+  rotor:["Rotor (disc)","Metal disc that spins with the wheel. The pads squeeze it."],
+  caliper:["Caliper","The clamp. Brake fluid pushes its piston, which squeezes the pads."],
+  pads:["Brake pads","Friction material that rubs the rotor. They wear out and get replaced."],
+  cpiston:["Caliper piston","Pushed out by brake fluid when you press the pedal."],
+  hose:["Brake line","Carries brake fluid from the master cylinder to the caliper."],
+  hub:["Hub","The center the wheel bolts to. The wheel bearing is inside."],
+  studs:["Wheel studs","The bolts the lug nuts screw onto."]}},
+ susp:{title:"Front corner",sub:"Steering and suspension at the front left wheel, seen from the front.",p:{
+  tire:["Tire and wheel","Where it all ends up."],
+  strut:["Strut (shock absorber)","Damps bouncing so the car doesn't keep bobbing. Leaking oil means it's worn."],
+  spring:["Coil spring","Holds the car's weight up."],
+  arm:["Lower control arm","Hinged arm that lets the wheel move up and down."],
+  ball:["Ball joint","Swiveling joint between the control arm and the knuckle. Worn ones clunk."],
+  knuckle:["Steering knuckle","Holds the hub. The wheel turns with it when you steer."],
+  tierod:["Tie rod","Links the steering rack to the knuckle. Worn ends make steering loose."],
+  rack:["Steering rack","Pushes and pulls the tie rods when you turn the wheel."],
+  cv:["CV axle","Drive axle with flexible joints so the wheel can steer and bounce while driven."],
+  boot:["CV boot","Rubber cover full of grease. If it tears, the joint wears and clicks in turns."],
+  sway:["Sway bar and link","Bar that links left and right to cut body lean in turns. Worn links clunk."],
+  bushing:["Bushings","Rubber pads where arms bolt to the car. Soak up vibration."],
+  bearing:["Wheel bearing","Lets the hub spin smoothly. A bad one hums louder with speed."]}},
+ dash:{title:"Warning lights",sub:"The ones that matter most. Red means stop soon; amber means get it checked.",p:{
+  cel:["Check engine","Engine or emissions fault. Steady: get it checked soon. Flashing: serious misfire, slow down and get help."],
+  oil:["Oil pressure","Red. Low oil pressure. Pull over and turn the engine off now."],
+  batt:["Charging system","Red. The battery isn't being charged, often the alternator. You're on borrowed time."],
+  temp:["Engine temperature","Red. Overheating. Pull over and shut it off before damage."],
+  brake:["Brake system","Red. Parking brake on, low brake fluid or a brake fault."],
+  abs:["ABS","Amber. Anti-lock brakes are off. Normal brakes still work."],
+  tpms:["Tire pressure","Amber. One or more tires are low. Check them."],
+  airbag:["Airbag","Red. An airbag fault: they may not go off in a crash."]}},
+ tire:{title:"Reading a tire",sub:"The size code on every tire's sidewall.",p:{
+  type:["P: passenger","Tire type. P is passenger car, LT is light truck. No letter: a metric (European) size."],
+  width:["225: width","Tire width in millimeters, sidewall to sidewall."],
+  aspect:["45: aspect ratio","Sidewall height as a percentage of width. Lower means a shorter, sportier sidewall."],
+  constr:["R: radial","How the tire is built. Almost every car tire is radial."],
+  rim:["17: wheel size","Fits a 17-inch wheel."],
+  load:["94: load index","How much weight each tire can carry. 94 means 1,477 lb."],
+  speed:["V: speed rating","Top safe speed. V is 149 mph; H is 130; T is 118."]}}};
+
+const C=(x,y,r,a="")=>`<circle cx="${x}" cy="${y}" r="${r}" ${a}/>`;
+const R=(x,y,w,h,rx=0,a="")=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" ${a}/>`;
+const G=(id,inner)=>`<g class="pt" data-p="${id}">${inner}</g>`;
+// the engine cylinder at crank angle th (degrees, 0-720): returns the stroke too
+function cylParts(th){ const t=((th%720)+720)%720, st=Math.floor(t/180), ph=(t%180)/180, a=t*Math.PI/180;
+  const px=110+26*Math.sin(a), py=250-26*Math.cos(a), wrist=py-Math.sqrt(104*104-(px-110)**2), top=wrist-20;
+  const ilift=st===0?11*Math.sin(Math.PI*ph):0, xlift=st===3?11*Math.sin(Math.PI*ph):0;
+  const gas=["cg-mix","cg-squeeze","cg-burn","cg-out"][st];
+  const camA=t/2;
+  const lobe=(cx,phase)=>{ const r=(camA+phase)*Math.PI/180; return `<ellipse cx="${cx+Math.sin(r)*3}" cy="${24-Math.cos(r)*3}" rx="9" ry="12" transform="rotate(${camA+phase} ${cx} 24)"/>`; };
+  const spark=st===2&&ph<.18?`<path class="spark" d="M110 74l-7 -4 5 8-9 1 9 3-4 8 7-6 4 8 1-9 8 3-6-7 8-4-9 0z"/>`:"";
+  return {st,ph,svg:`
+   ${G("pan",`<path d="M34 226h152v62q0 22-22 22h-108q-22 0-22-22z"/>`)}
+   ${G("block",`${R(46,70,14,156,2)}${R(160,70,14,156,2)}`)}
+   ${G("chamber",`<rect class="${gas}" x="60" y="72" width="100" height="${Math.max(2,top-72)}"/>`)}${spark}
+   ${G("head",`<path d="M42 40h136v32h-30v-6h-76v6h-30z"/>`)}
+   ${G("cam",`${lobe(85,0)}${lobe(135,180)}${C(85,24,4,'class="hole"')}${C(135,24,4,'class="hole"')}`)}
+   ${G("ivalve",`<line x1="85" y1="36" x2="85" y2="${70+ilift}" class="stem"/><path d="M72 ${70+ilift}h26l-5 5h-16z"/>`)}
+   ${G("xvalve",`<line x1="135" y1="36" x2="135" y2="${70+xlift}" class="stem"/><path d="M122 ${70+xlift}h26l-5 5h-16z"/>`)}
+   ${G("plug",`${R(104,22,12,20,2)}<line x1="110" y1="42" x2="110" y2="71" class="stem"/>`)}
+   ${G("rod",`<line x1="110" y1="${wrist}" x2="${px}" y2="${py}" class="rodl"/>`)}
+   ${G("piston",`${R(62,top,96,34,3)}${C(110,wrist,5,'class="hole"')}`)}
+   ${G("rings",`<line x1="62" y1="${top+6}" x2="158" y2="${top+6}" class="ring"/><line x1="62" y1="${top+12}" x2="158" y2="${top+12}" class="ring"/>`)}
+   ${G("crank",`${C(110,250,34)}${C(110,250,6,'class="hole"')}${C(px,py,8)}`)}
+   <text x="20" y="62" class="lbl">in</text><text x="182" y="62" class="lbl">out</text>`}; }
+const STROKES=[["Intake","The piston goes down with the intake valve open, sucking in air and fuel."],["Compression","Both valves shut. The piston goes up and squeezes the mix tight."],["Power","The spark plug fires. The burning mix shoves the piston down hard. This is the only stroke that makes power."],["Exhaust","The exhaust valve opens and the piston pushes the burned gas out."]];
+function diagram(id,o={}){ let body="", vb="";
+  if(id==="car"){ vb="0 0 300 520"; body=`<rect class="shell" x="40" y="8" width="220" height="504" rx="70"/><text x="150" y="20" class="lbl c">FRONT</text>
+   ${G("wheel",`${R(16,62,30,82,9)}${R(254,62,30,82,9)}${R(16,370,30,82,9)}${R(254,370,30,82,9)}`)}
+   ${G("radiator",`${R(84,26,132,14,3)}<path class="fin" d="M96 28v10M108 28v10M120 28v10M132 28v10M144 28v10M156 28v10M168 28v10M180 28v10M192 28v10M204 28v10"/>`)}
+   ${G("engine",`${R(98,48,104,80,12)}${C(118,88,9,'class="hole"')}${C(140,88,9,'class="hole"')}${C(162,88,9,'class="hole"')}${C(184,88,9,'class="hole"')}`)}
+   ${G("battery",`${R(210,52,34,26,3)}${R(215,47,6,5)}${R(234,47,6,5)}`)}
+   ${G("rack",`${R(46,136,208,8,4)}`)}
+   ${G("transmission",`<path d="M126 150h48l-6 64h-36z"/>`)}
+   ${G("driveshaft",`${R(145,214,10,166,3)}`)}
+   ${G("diff",`${C(150,402,21)}`)}
+   ${G("axle",`${R(44,397,86,10,3)}${R(170,397,86,10,3)}`)}
+   ${G("tank",`${R(178,284,66,66,9)}`)}
+   ${G("exhaust",`<path class="pipe" d="M100 104H80V238M80 280V432M82 480V506"/>`)}
+   ${G("cat",`${R(69,238,22,42,8)}`)}
+   ${G("muffler",`${R(58,432,48,48,11)}`)}`; }
+  else if(id==="cyl"){ vb="0 0 220 316"; body=cylParts(o.theta||0).svg; }
+  else if(id==="brake"){ vb="0 0 330 210"; body=`
+   ${G("rotor",`${C(92,105,72)}${C(92,105,36,'class="hat"')}<rect x="258" y="28" width="12" height="154" rx="2"/>`)}
+   ${G("hub",`${C(92,105,24)}`)}
+   ${G("studs",[0,72,144,216,288].map(a=>C(92+15*Math.sin(a*Math.PI/180),105-15*Math.cos(a*Math.PI/180),3.6)).join(""))}
+   ${G("caliper",`<path d="M140 40a82 82 0 0 1 28 70l-22 0a60 60 0 0 0-20-52z"/><path d="M226 56h80v98h-80v-16h18v-66h-18z"/>`)}
+   ${G("pads",`${R(246,72,11,66,2)}${R(271,72,11,66,2)}`)}
+   ${G("cpiston",`${R(230,82,14,46,3)}`)}
+   ${G("hose",`<path class="pipe" d="M160 50C172 22 186 12 204 12"/>`)}
+   <text x="92" y="200" class="lbl c">side view</text><text x="266" y="200" class="lbl c">cut-away</text>`; }
+  else if(id==="susp"){ vb="0 0 300 270"; const zig=[...Array(11)].map((_,i)=>{ const t=.2+i*.055, x=160+35*t, y=22+82*t, o=(i%2?1:-1)*11; return `${(x+o*.92).toFixed(1)},${(y-o*.39).toFixed(1)}`; }).join(" ");
+   body=`<rect class="shell" x="14" y="16" width="38" height="230" rx="6"/><text x="33" y="262" class="lbl c">body</text>
+   ${G("tire",`${R(212,50,56,196,18)}${R(226,104,28,90,6,'class="hat"')}`)}
+   ${G("knuckle",`<path d="M196 96h16v110h-16l-6-20v-70z"/>`)}
+   ${G("bearing",`${C(212,150,11)}`)}
+   ${G("strut",`<path class="pipe2" d="M160 22L195 104"/>${R(150,14,22,10,3)}`)}
+   ${G("spring",`<polyline class="coil" points="${zig}"/>`)}
+   ${G("arm",`<path d="M64 206L190 196l2 12L64 220z"/>`)}
+   ${G("bushing",`${C(64,213,9)}`)}
+   ${G("ball",`${C(193,202,7)}`)}
+   ${G("rack",`${R(52,160,44,16,4)}`)}
+   ${G("tierod",`<path class="pipe2" d="M96 168H196"/>`)}
+   ${G("cv",`<path class="pipe" d="M52 146H198"/>`)}
+   ${G("boot",`<ellipse cx="74" cy="146" rx="12" ry="9"/><ellipse cx="176" cy="146" rx="12" ry="9"/>`)}
+   ${G("sway",`<path class="pipe2" d="M20 116H118V200"/>`)}`; }
+  else if(id==="dash"){ vb="0 0 320 180"; const cell=(i,id,cls,inner)=>{ const x=10+(i%4)*77, y=10+Math.floor(i/4)*84; return G(id,`<rect class="cellbg" x="${x}" y="${y}" width="70" height="76" rx="14"/><g class="ico ${cls}" transform="translate(${x+35} ${y+38})">${inner}</g>`); };
+   body=[
+    cell(0,"cel","amb",`<path d="M-20 -6h6v-5h10v-4h10v4h6l4 4h6v-3h4v18h-4v-3h-6l-6 7h-20l-6-6h-4z" class="s"/>`),
+    cell(1,"oil","red",`<path d="M-16 -4h18l16-8 4 3-16 15h-22z" class="s"/><path d="M-16 -2h-6v8l6 4M-8 -4v-5h8v5" class="s"/><path d="M22 4q3 5 0 8q-3-3 0-8z" class="f"/>`),
+    cell(2,"batt","red",`<rect x="-20" y="-10" width="40" height="24" rx="3" class="s"/><path d="M-14 -14v4M14 -14v4M-15 2h8M-11 -2v8M8 2h8" class="s"/>`),
+    cell(3,"temp","red",`<path d="M-2 -18v20" class="s"/><circle cx="-2" cy="6" r="5" class="f"/><path d="M4 -14h6M4 -8h6M-22 14q5-4 10 0t10 0 10 0 10 0" class="s"/>`),
+    cell(4,"brake","red",`<circle r="13" class="s"/><path d="M0 -7v8" class="s"/><circle cy="6" r="1.8" class="f"/><path d="M-19 -9a20 20 0 0 0 0 18M19 -9a20 20 0 0 1 0 18" class="s"/>`),
+    cell(5,"abs","amb",`<circle r="14" class="s"/><text y="4.5" class="t">ABS</text><path d="M-20 -9a21 21 0 0 0 0 18M20 -9a21 21 0 0 1 0 18" class="s"/>`),
+    cell(6,"tpms","amb",`<path d="M-16 -12q-6 12 0 24h32q6-12 0-24" class="s"/><path d="M-14 16v4M-7 16v4M0 16v4M7 16v4M14 16v4M0 -8v10" class="s"/><circle cy="7" r="1.8" class="f"/>`),
+    cell(7,"airbag","red",`<circle cx="-8" cy="-14" r="4" class="f"/><path d="M-10 -6l-2 14h12l4 10M-12 8l-6-2" class="s"/><circle cx="10" cy="-2" r="9" class="s"/>`)].join(""); }
+  else if(id==="tire"){ vb="0 0 330 120"; const tok=[["type","P",12],["width","225",54],["","/",17],["aspect","45",36],["constr","R",22],["rim","17",36],["","",14],["load","94",36],["speed","V",24]]; let x=12, out="";
+   for(const [p,t,w] of tok){ const inner=`${p?`<rect class="tokbg" x="${x-2}" y="38" width="${w+4}" height="44" rx="8"/>`:""}<text x="${x+w/2}" y="71" class="tok">${t}</text>`; out+=p?G(p,inner):inner; x+=w+8; }
+   body=`<path class="wall" d="M0 18q165-22 330 0M0 102q165 22 330 0"/>${out}`; }
+  const hl=new Set(o.hl||[]);
+  return `<svg class="dg dg-${id}" viewBox="${vb}" role="img" aria-label="${esc(PARTS[id].title)}">${body.replace(/<g class="pt" data-p="([a-z]+)">/g,(m,p)=>`<g class="pt${hl.has(p)?" hl":""}" data-p="${p}">`)}</svg>`; }
+
+/* Cars: units -> lessons. A lesson is a few cards (text, optional diagram with highlighted parts), then questions.
+   Card: K(text,{d:"diagram",hl:[parts],th:crankAngle,anim:true}). Questions: M = multiple choice, T = tap the part.
+   Intervals are typical figures; the owner's manual always wins. */
+const K=(t,o={})=>({t,...o});
+const M=(q,a,w,why)=>({k:"mc",q,a,w,why});
+const T=(d,p,q,why)=>({k:"tap",d,p,q,why});
+const UNITS=[
+{key:"big",name:"The big picture",sub:"How a car turns fuel into motion",c:"#3b6ea5",lessons:[
+ {id:"flow",title:"How a car moves",sub:"Engine to wheels",cards:[
+  K("A car is a chain. The engine burns fuel to spin a shaft. The transmission picks a gear. Shafts carry the spin to the wheels.",{d:"car",hl:["engine","transmission","driveshaft","diff","axle"]}),
+  K("The engine sits up front. Right behind it is the transmission, which works like the gears on a bike: low gears to get moving, high gears to cruise.",{d:"car",hl:["engine","transmission"]}),
+  K("In this rear-wheel-drive car, a long driveshaft runs back to the differential, which splits the power to the two rear axle shafts.",{d:"car",hl:["driveshaft","diff","axle"]}),
+  K("Most everyday cars are front-wheel drive instead: the engine, transmission and differential are packed together up front (a transaxle) and drive the front wheels. All-wheel drive sends power to all four."),
+  K("Mechanics call all of this, from transmission to wheels, the drivetrain. Engine plus drivetrain is the powertrain.")],qs:[
+  T("car","engine","Tap the engine.","It's up front, where the power starts."),
+  T("car","transmission","Tap the transmission.","Bolted right behind the engine."),
+  T("car","driveshaft","Tap the driveshaft.","The long spinning tube down the middle of a rear-wheel-drive car."),
+  T("car","diff","Tap the differential.","The round gearbox between the rear wheels."),
+  M("What does the transmission do?","Picks the gear, like the gears on a bike",["Stores fuel","Cools the engine","Stops the car"],"An engine only works well in a narrow speed range. Gears let the car go from 0 to highway speed while the engine stays happy."),
+  M("In a front-wheel-drive car, the transmission and differential are combined into one unit called the…","Transaxle",["Driveshaft","Crankcase","Manifold"],"Transmission + axle = transaxle. Most front-wheel-drive cars have one."),
+  M("What does 'drivetrain' mean?","Everything that carries power from the engine to the wheels",["The engine itself","The steering system","The brakes and tires"],"Transmission, driveshaft, differential, axles. Add the engine and it's the powertrain.")]},
+ {id:"systems",title:"The main systems",sub:"A map of the whole car",cards:[
+  K("Think of a car as about ten systems. Engine. Fuel and air. Exhaust. Cooling. Lubrication (oil). Electrical. Drivetrain. Brakes. Steering and suspension. Tires."),
+  K("At the very front is the radiator: air rushing through it cools the engine. The battery usually sits under the hood too.",{d:"car",hl:["radiator","battery"]}),
+  K("Fuel lives in a tank near the back. The exhaust runs the other way: from the engine, through the catalytic converter and the muffler, out the tailpipe.",{d:"car",hl:["tank","exhaust","cat","muffler"]}),
+  K("Steering starts at the steering rack between the front wheels. Brakes sit inside each wheel.",{d:"car",hl:["rack","wheel"]}),
+  K("Tap any part in Explore to see what it does. Knowing where things are is half of sounding like you know cars.")],qs:[
+  T("car","radiator","Tap the radiator.","Right at the front, so air hits it first."),
+  T("car","battery","Tap the battery.","The little box with two terminals under the hood."),
+  T("car","cat","Tap the catalytic converter.","In the exhaust, before the muffler."),
+  T("car","muffler","Tap the muffler.","Near the back, at the end of the exhaust."),
+  T("car","tank","Tap the fuel tank.","Toward the back, away from the hot engine."),
+  M("Which part cools the engine's coolant?","Radiator",["Muffler","Alternator","Differential"],"Coolant carries heat from the engine to the radiator, where passing air takes it away.")]}]},
+
+{key:"engine",name:"The engine",sub:"Suck, squeeze, bang, blow",c:"#a8553a",lessons:[
+ {id:"strokes",title:"The four strokes",sub:"How an engine makes power",cards:[
+  K("Inside each cylinder a piston slides up and down. Its motion turns the crankshaft. Watch one full cycle.",{d:"cyl",anim:true}),
+  K("1. Intake: the piston goes down with the intake valve open, pulling in air and fuel.",{d:"cyl",th:90,hl:["ivalve","chamber"]}),
+  K("2. Compression: both valves shut and the piston rises, squeezing the mix tight.",{d:"cyl",th:300,hl:["piston","chamber"]}),
+  K("3. Power: the spark plug fires, the mix burns and shoves the piston down. This is the only stroke that makes power.",{d:"cyl",th:365,hl:["plug","chamber"]}),
+  K("4. Exhaust: the exhaust valve opens and the piston pushes the burned gas out. Then it starts again. People remember it as suck, squeeze, bang, blow.",{d:"cyl",th:630,hl:["xvalve"]}),
+  K("A full cycle takes two turns of the crankshaft. At 3,000 rpm each cylinder fires 25 times a second. Diesels skip the spark plug: they squeeze the air so hard it gets hot enough to light the fuel.")],qs:[
+  M("What are the four strokes, in order?","Intake, compression, power, exhaust",["Compression, intake, power, exhaust","Intake, power, compression, exhaust","Power, intake, exhaust, compression"],"Suck, squeeze, bang, blow."),
+  M("Which stroke actually pushes the car?","Power",["Intake","Compression","Exhaust"],"The other three just set up the next bang."),
+  M("What lights the fuel in a gasoline engine?","Spark plug",["Glow plug","Alternator","Fuel injector"],"A diesel has no spark plugs; compression heat lights it."),
+  T("cyl","piston","Tap the piston.","The slug that slides up and down."),
+  T("cyl","plug","Tap the spark plug.","At the top center, poking into the chamber."),
+  M("How many times does the crankshaft turn for one full four-stroke cycle?","Twice",["Once","Four times","Half a turn"],"Two strokes per turn, four strokes per cycle.")]},
+ {id:"parts",title:"Engine parts",sub:"Block, head, crank, cams",cards:[
+  K("The engine block is the heavy main casting. The cylinders are bored into it. The crankshaft spins at the bottom.",{d:"cyl",th:200,hl:["block","crank"]}),
+  K("Each piston has rings around it that seal against the cylinder wall. Worn rings let oil sneak up and burn: blue smoke and a car that needs oil between changes.",{d:"cyl",th:200,hl:["piston","rings"]}),
+  K("A connecting rod links each piston to the crankshaft. Rod knock, a deep rhythmic knocking, means the bearings on these rods are worn: very bad news.",{d:"cyl",th:200,hl:["rod","crank"]}),
+  K("Bolted on top is the cylinder head, with the valves, camshafts and spark plugs. The head gasket seals the head to the block.",{d:"cyl",th:200,hl:["head","cam","ivalve","xvalve"]}),
+  K("Camshafts have bumps called lobes that push the valves open. 'DOHC' means dual overhead cams: two camshafts in the head."),
+  K("At the bottom, the oil pan holds the engine's oil.",{d:"cyl",th:200,hl:["pan"]})],qs:[
+  T("cyl","crank","Tap the crankshaft.","At the bottom, turned by the rods."),
+  T("cyl","rod","Tap the connecting rod.","Links the piston to the crank."),
+  T("cyl","cam","Tap the camshafts.","At the very top; their lobes push the valves."),
+  T("cyl","head","Tap the cylinder head.","The lid on top of the cylinders."),
+  M("What seals the cylinder head to the engine block?","Head gasket",["Piston rings","Oil filter","Timing belt"],"A blown head gasket can mix coolant and oil or let coolant burn."),
+  M("Blue-gray smoke from the exhaust usually means the engine is…","Burning oil",["Burning coolant","Running rich on fuel","Perfectly healthy"],"Worn rings or valve seals let oil into the cylinders."),
+  M("A deep, rhythmic knock from low in the engine that speeds up with revs is often…","Rod knock: worn connecting rod bearings",["A loose gas cap","Normal injector noise","A low tire"],"It usually means a major repair or a new engine. Stop driving it hard.")]},
+ {id:"specs",title:"Engine specs",sub:"Cylinders, liters, horsepower, turbo",cards:[
+  K("Layouts: inline-4 (four cylinders in a row) is the most common. A V6 or V8 sets the cylinders in two banks shaped like a V. A boxer (flat) engine lays them flat, as Subaru does."),
+  K("Displacement is the total volume all the cylinders sweep, in liters. A 2.0-liter four is a typical small car; a 5.0-liter V8 is a big one. More displacement usually means more power and more fuel used."),
+  K("Horsepower is how much work the engine can do per second: top speed and fast highway passing. Torque is twisting force: the shove you feel pulling away from a stop and towing."),
+  K("A turbocharger uses the exhaust gas to spin a fan that crams extra air into the engine, so a small engine makes big power. A supercharger does the same but is driven by a belt."),
+  K("So '2.0T' means a 2.0-liter turbocharged engine. 'Naturally aspirated' means no turbo or supercharger.")],qs:[
+  M("What does '2.0L' describe?","Displacement: total cylinder volume",["Fuel tank size","Oil capacity","Engine weight"],"The volume all the pistons sweep."),
+  M("Which is the twisting force you feel when you pull away from a stop or tow?","Torque",["Horsepower","Displacement","Compression"],"Torque gets you moving; horsepower keeps building speed."),
+  M("A turbocharger is spun by…","Exhaust gas",["The serpentine belt","The battery","The driveshaft"],"Free energy from gas that would go out the tailpipe. A supercharger is belt-driven."),
+  M("How many cylinders does a V6 have?","Six, in two banks of three",["Six in a row","Three","Eight"],"The V is the shape of the two banks."),
+  M("'Naturally aspirated' means the engine…","Has no turbo or supercharger",["Runs on diesel","Has fuel injection","Is electric"],"It breathes on its own.")]},
+ {id:"timing",title:"Timing belts and gaskets",sub:"The expensive surprises",cards:[
+  K("A timing belt or chain links the crankshaft to the camshafts so the valves open at exactly the right moment."),
+  K("Rubber timing belts must be replaced on schedule, often every 60,000–100,000 miles (100,000–160,000 km). In many engines a snapped belt lets the pistons hit the valves: a huge repair."),
+  K("Timing chains are metal and usually last the life of the engine, but they can stretch. A rattle for a few seconds at cold start can be a sign."),
+  K("Ask the mechanic: 'Does my engine have a timing belt or a chain? If it's a belt, when is it due?' Water pumps are often swapped at the same time because the labor overlaps."),
+  K("Gaskets seal joints. A leaking valve cover gasket drips oil on the hot engine (burning smell). A blown head gasket can cause overheating, white sweet-smelling exhaust smoke and coolant loss.")],qs:[
+  M("What does the timing belt do?","Keeps the camshafts in sync with the crankshaft",["Drives the wheels","Charges the battery","Turns the steering"],"Valves have to open at exactly the right moment."),
+  M("Why replace a timing belt on schedule?","If it snaps, it can wreck the engine",["It makes the car faster","It improves the radio","It's required for oil changes"],"In an interference engine the pistons hit the open valves."),
+  M("White, sweet-smelling exhaust smoke and a coolant level that keeps dropping point to…","A blown head gasket",["A dirty air filter","Worn brake pads","Low tire pressure"],"Coolant is leaking into the cylinders and burning."),
+  M("What's often replaced along with the timing belt because the labor overlaps?","Water pump",["Spark plugs","Brake pads","Muffler"],"It sits behind the belt on many engines."),
+  M("A burning-oil smell after driving with oil on top of the engine often means a leaking…","Valve cover gasket",["Head gasket","Fuel cap","Brake line"],"Oil drips onto the hot exhaust manifold.")]}]},
+
+{key:"fluids",name:"Oil, cooling and fluids",sub:"Keep it slippery and cool",c:"#2f8f6a",lessons:[
+ {id:"oil",title:"Engine oil",sub:"What 5W-30 means",cards:[
+  K("Oil does three jobs: it keeps metal parts from touching, carries heat away and carries dirt to the filter."),
+  K("'5W-30' is viscosity (thickness). The first number with the W (winter) is how it flows cold: lower is thinner cold. The second number is how thick it stays when hot. Use exactly what your manual says."),
+  K("Synthetic oil lasts longer and protects better than conventional. Many modern cars require it and go 5,000–10,000 miles (8,000–16,000 km) between changes. The oil filter is replaced at every change."),
+  K("Check it with the dipstick: engine off for a few minutes, car on level ground. Wipe, dip, pull: it should sit between the two marks."),
+  K("The red oil pressure light means oil isn't reaching the engine properly. Pull over and shut the engine off right away. Driving on it can destroy the engine in minutes.")],qs:[
+  M("In '5W-30', what does the W stand for?","Winter",["Weight","Wear","Water"],"The cold-flow rating."),
+  M("What is changed with every oil change?","Oil filter",["Air filter","Spark plugs","Timing belt"],"It traps the dirt the oil collects."),
+  M("The red oil-pressure light comes on while driving. What do you do?","Pull over and turn the engine off",["Keep driving to the next oil change","Turn up the radio","Add coolant"],"No oil pressure means metal on metal."),
+  M("How do you get an accurate dipstick reading?","Engine off a few minutes, car on level ground",["Engine running at high rpm","Right after a highway drive with the engine on","On a steep hill"],"Let the oil drain back into the pan first."),
+  M("Which oil interval is typical for a modern car on synthetic?","Around 5,000–10,000 miles (8,000–16,000 km)",["Every 500 miles","Every 50,000 miles","Never"],"Follow your oil-life monitor or manual.")]},
+ {id:"cool",title:"The cooling system",sub:"Coolant, radiator, thermostat",cards:[
+  K("Burning fuel makes a lot of heat. Coolant (antifreeze mixed with water) flows through passages in the engine and picks it up."),
+  K("The water pump pushes coolant around. The thermostat is a valve that stays shut while the engine warms up, then opens to send coolant to the radiator."),
+  K("At the radiator, air from driving and the cooling fan pulls the heat out. Rubber hoses connect it all; the overflow tank shows the level.",{d:"car",hl:["radiator","engine"]}),
+  K("Your cabin heater is a little radiator too. That's why cranking the heat to max can help an overheating engine limp to safety."),
+  K("If the temperature gauge climbs into the red: pull over, shut it off and let it cool. Never open the radiator cap hot: the coolant is under pressure and can burn you badly.")],qs:[
+  M("What opens to let coolant flow to the radiator once the engine is warm?","Thermostat",["Water pump","Head gasket","Oil filter"],"A stuck-shut thermostat causes overheating; stuck open, a slow-to-warm engine and weak heat."),
+  M("What pushes coolant around the engine?","Water pump",["Fuel pump","Alternator","Starter"],"Often driven by a belt."),
+  M("Your engine starts overheating in traffic. Which can help until you can stop?","Turn the heater on full hot",["Turn the A/C to max cold","Open the radiator cap","Rev the engine hard"],"The heater core dumps engine heat into the cabin."),
+  M("Why never open the radiator cap when the engine is hot?","The coolant is under pressure and can spray scalding hot",["It voids the warranty","The car won't start again","It drains the battery"],"Wait until it's cool."),
+  T("car","radiator","Tap the part that sheds the engine's heat into the air.","The radiator, at the very front.")]},
+ {id:"leaks",title:"Other fluids and leaks",sub:"Read the puddle",cards:[
+  K("Besides oil and coolant a car has transmission fluid, brake fluid, power steering fluid (on older cars) and washer fluid."),
+  K("Puddle colors: amber to black and slick is engine oil. Green, orange or pink and sweet-smelling is coolant (toxic to pets). Red is usually transmission fluid. Clear to yellowish and very slippery near a wheel may be brake fluid."),
+  K("Clear water dripping under the front passenger side after using the A/C is normal condensation."),
+  K("Brake fluid absorbs water from the air over time, which lowers its boiling point. That's why it's flushed every 2–3 years."),
+  K("Tell the mechanic where the drip is (front, middle, back, which side), its color and whether it smells sweet or burnt. A piece of cardboard under the car overnight makes a great exhibit.")],qs:[
+  M("A bright green, sweet-smelling puddle under the engine is most likely…","Coolant",["Engine oil","Brake fluid","A/C water"],"Coolant is toxic to pets; clean it up."),
+  M("Red fluid under the middle of the car is usually…","Transmission fluid",["Coolant","Washer fluid","Gasoline"],"Automatic transmission fluid is dyed red."),
+  M("Clear water dripping under the front passenger side after running the A/C is…","Normal condensation",["A coolant leak","A brake fluid leak","A fuel leak"],"No problem at all."),
+  M("Why is brake fluid flushed every couple of years?","It absorbs water, which lowers its boiling point",["It turns into oil","It evaporates completely","It makes the brakes squeal"],"Old fluid can boil under hard braking and the pedal goes soft."),
+  M("Dark brown or black slick fluid under the engine is probably…","Engine oil",["Coolant","A/C water","Windshield washer fluid"],"Check the dipstick and look for the source.")]}]},
+
+{key:"fuel",name:"Fuel, air and exhaust",sub:"In one end, out the other",c:"#8a6d1f",lessons:[
+ {id:"intake",title:"Air and fuel in",sub:"Filters, injectors, the computer",cards:[
+  K("Air enters through the engine air filter, passes a sensor that measures it (the mass airflow or MAF sensor), then the throttle body, which opens when you press the gas, and the intake manifold."),
+  K("The fuel pump inside the tank sends gas forward. Fuel injectors spray a precise mist into each cylinder."),
+  K("The engine computer (ECU or PCM) reads the sensors and decides how much fuel to inject and when to spark, hundreds of times a second."),
+  K("Octane is resistance to knock (fuel lighting too early). Use what the manual says. If it says regular, premium buys you nothing. If it says premium required, use it."),
+  K("A clogged engine air filter costs power and economy. It's a cheap part you can often swap yourself.")],qs:[
+  M("What does the throttle body control?","How much air goes into the engine",["Fuel pressure","Spark timing","Coolant flow"],"It opens wider as you press the gas pedal."),
+  M("Where is the fuel pump in most modern cars?","Inside the fuel tank",["Under the hood","In the muffler","Behind the dashboard"],"The fuel around it keeps it cool."),
+  M("Your manual says regular gas. What does premium do for you?","Nothing useful",["Adds lots of power","Cleans the engine","Doubles mileage"],"Higher octane only helps engines designed for it."),
+  M("What sprays fuel into the cylinders?","Fuel injectors",["Spark plugs","Valves","The MAF sensor"],"Precise squirts controlled by the computer."),
+  M("What's the car's main computer usually called?","ECU (or PCM)",["ABS","CVT","TPMS"],"Engine control unit, or powertrain control module.")]},
+ {id:"exh",title:"Exhaust",sub:"Cat, O2 sensors, muffler",cards:[
+  K("Burned gas leaves through the exhaust manifold, past oxygen (O2) sensors that tell the computer how well it's burning, through the catalytic converter and the muffler, and out the tailpipe.",{d:"car",hl:["exhaust","cat","muffler"]}),
+  K("The catalytic converter uses precious metals (platinum, palladium, rhodium) to turn toxic gases into less harmful ones. That's why thieves saw them off."),
+  K("Signs of trouble: a rotten-egg smell (often the cat), a loud roar or rumble (a hole in the exhaust or muffler), a rattle underneath (a loose heat shield, usually a cheap fix)."),
+  K("A sudden very loud car after a parking lot stop can mean the cat was stolen.")],qs:[
+  T("car","cat","Tap the catalytic converter.","Between the engine and the muffler."),
+  M("Why do thieves steal catalytic converters?","They contain precious metals",["They're made of gold","They contain gasoline","They're easy to sell as mufflers"],"Platinum, palladium, rhodium."),
+  M("A rotten-egg smell from the exhaust often points to…","The catalytic converter",["The radiator","The brake pads","The battery terminals"],"Sulfur not being converted properly."),
+  M("The car suddenly sounds like a race car, loud and rumbly. Likely?","A hole or leak in the exhaust or muffler",["Low oil","A flat tire","Bad spark plugs"],"Get it fixed: exhaust leaks can let fumes into the cabin."),
+  M("What do O2 sensors tell the computer?","How much oxygen is in the exhaust, so it can fine-tune the fuel",["The outside temperature","Tire pressure","Oil level"],"Too much oxygen means lean; too little means rich.")]},
+ {id:"cel",title:"The check engine light",sub:"Codes and what they mean",cards:[
+  K("Every car since the mid-90s has an OBD-II port under the dashboard near the steering column. A scanner plugged in reads trouble codes."),
+  K("Codes look like P0420 or P0301. P means powertrain. P0300-P0306 are misfires (P0301 = cylinder 1). P0420 is the catalytic converter working below spec. P0171 means the engine's running lean."),
+  K("Steady light: get it checked soon. Flashing light: a serious misfire right now. Slow down and get it looked at quickly; unburned fuel can overheat and ruin the catalytic converter."),
+  K("A loose gas cap is a classic cause (evaporative leak). Tighten until it clicks; the light may take a few drives to go off."),
+  K("A code names the symptom, not always the broken part. 'P0420' might be a bad cat, or a bad O2 sensor or an exhaust leak. Ask: 'What tests confirmed it's that part?' Many auto parts stores read codes for free.")],qs:[
+  M("A flashing check engine light means…","A severe misfire now; reduce speed and get it checked soon",["Time for an oil change","The gas cap is loose","Nothing serious"],"It can destroy the catalytic converter."),
+  M("Where's the OBD-II port?","Under the dashboard near the steering column",["In the trunk","Next to the battery","Behind the license plate"],"Any code reader plugs in there."),
+  M("A code P0302 means…","A misfire in cylinder 2",["Low oil","Cylinder 2 is perfect","A flat tire"],"P030X: the last digit is the cylinder."),
+  M("One of the most common, cheapest causes of a steady check engine light is…","A loose gas cap",["A blown engine","Worn tires","Low washer fluid"],"Evaporative system leak."),
+  M("The mechanic says 'it's throwing a P0420.' What's a smart question?","'What tests confirmed which part is at fault?'",["'Can you just reset the light?'","'Is that a good code?'","'Can you turn the light bulb off?'"],"Codes point to symptoms; diagnosis finds the part.")]}]},
+
+{key:"elec",name:"Electrical",sub:"Battery, alternator, starter",c:"#6b4fa8",lessons:[
+ {id:"charge",title:"Starting and charging",sub:"Why the car won't start",cards:[
+  K("The 12-volt battery powers the starter and the electronics when the engine is off. Typical life: 3–5 years, less in hot climates.",{d:"car",hl:["battery"]}),
+  K("The starter is a strong electric motor that spins the engine to get it going. The alternator, driven by a belt, makes electricity and recharges the battery while the engine runs."),
+  K("Rapid clicking and dim lights when you turn the key: weak or dead battery. A single loud click and no crank: often the starter or a bad connection. Cranks fine but won't fire: fuel or spark."),
+  K("Battery light on while driving, lights dimming, then the car dies: the alternator isn't charging and you're running on the battery."),
+  K("Jump-start: red clamp to the dead battery's +, other red to the good battery's +, black to the good battery's −, last black to bare metal on the dead car's engine away from the battery. Start the good car, then the dead one.")],qs:[
+  M("What recharges the battery while you drive?","Alternator",["Starter","Spark plugs","Radiator"],"Driven by the serpentine belt."),
+  M("You turn the key: rapid clicking, dim dash lights. Most likely?","Weak or dead battery",["Bad alternator","Out of gas","Bad brakes"],"Not enough power to turn the starter."),
+  M("Battery light comes on while driving and the headlights dim. Most likely?","Alternator not charging",["Bad starter","Low tire pressure","Dirty air filter"],"Get somewhere safe before the battery runs flat."),
+  M("Last connection when jump-starting?","Black clamp to bare metal on the dead car's engine",["Red clamp to the dead battery","Black clamp to the dead battery's −","Red clamp to the good battery"],"Keeps any spark away from the battery."),
+  M("How long does a car battery typically last?","About 3–5 years",["About 6 months","15–20 years","Forever"],"Heat shortens it.")]},
+ {id:"spark",title:"Ignition, belts and fuses",sub:"Misfires and squeals",cards:[
+  K("Each cylinder has a spark plug, usually fed by its own ignition coil sitting on top. A bad plug or coil causes a misfire: shaking, stumbling, loss of power and often a flashing check engine light."),
+  K("Plugs last a long time now: often 60,000–100,000 miles (100,000–160,000 km) for iridium plugs."),
+  K("The serpentine belt is one long belt that drives the alternator, the A/C compressor, often the water pump and the power steering pump. A squeal at startup or with the A/C on often means it's worn or loose."),
+  K("Fuses protect each circuit. If one thing suddenly stops working (power outlet, radio, one window), check its fuse first. The fuse box diagram is in the manual or on the lid.")],qs:[
+  M("What does the serpentine belt drive?","Alternator, A/C and other accessories",["The wheels","The pistons","The brakes"],"One belt, many pulleys."),
+  M("A high squeal at startup that fades after a minute is often…","A worn or loose serpentine belt",["Brake pads","A flat tire","The radio"],"Cheap to replace; check it before it snaps."),
+  M("Your phone charger port suddenly died but everything else works. First thing to check?","Its fuse",["The alternator","The timing belt","The battery"],"Cheap and easy."),
+  M("Shaking at idle, a stumble when accelerating and a flashing check engine light suggest…","A misfire: plug, coil or injector",["Low washer fluid","Worn tires","A bad CD player"],"The code tells you which cylinder."),
+  M("What sits on top of each spark plug in most modern engines?","An ignition coil",["A fuel filter","A piston","A thermostat"],"Coil-on-plug: it makes the high voltage for the spark.")]}]},
+
+{key:"drive",name:"Transmission and drivetrain",sub:"Gears, axles, differentials",c:"#3c6e47",lessons:[
+ {id:"trans",title:"Transmissions",sub:"Automatic, manual, CVT",cards:[
+  K("A manual has a clutch pedal: the clutch disconnects the engine so you can change gears with the shifter."),
+  K("A conventional automatic uses a fluid coupling called a torque converter instead of a clutch, plus gearsets that shift on their own."),
+  K("A CVT (continuously variable transmission) has no fixed gears: a belt runs between two pulleys that change size. It feels smooth, with no shifts, and the engine can drone."),
+  K("Dual-clutch automatics (DCT) shift very fast, like two manuals working together."),
+  K("Trouble signs: the engine revs up but the car doesn't speed up (slipping), harsh clunky shifts, a long delay going into drive, or a burnt smell from dark fluid. Transmission repairs are expensive, so fluid changes on schedule are cheap insurance.")],qs:[
+  M("What does the clutch do in a manual car?","Disconnects the engine from the transmission so you can shift",["Stops the car","Cools the engine","Steers the wheels"],"Pedal in: disconnected."),
+  M("Which transmission has no fixed gears?","CVT",["Manual","Dual-clutch","Conventional automatic"],"A belt on variable pulleys."),
+  M("The engine revs climb but the car barely speeds up. That's called…","Slipping",["Knocking","Misfiring","Hydroplaning"],"A transmission (or clutch) problem."),
+  M("What replaces the clutch in a conventional automatic?","Torque converter",["Differential","Alternator","Flywheel brake"],"A fluid coupling."),
+  M("Cheap insurance for an automatic transmission is…","Changing the fluid on schedule",["Revving at red lights","Using premium gas","Never using reverse"],"Some makers say 'lifetime fluid'; many mechanics still change it around 60,000 miles (100,000 km).")]},
+ {id:"diff",title:"Differentials, axles, AWD",sub:"Getting power to the ground",cards:[
+  K("In a turn the outside wheel travels farther than the inside one. The differential lets them spin at different speeds while both get power.",{d:"car",hl:["diff","axle"]}),
+  K("Front-wheel-drive cars use CV axles (constant velocity) with flexible joints so the wheels can steer and bounce while being driven.",{d:"susp",hl:["cv","boot"]}),
+  K("Each CV joint is packed in grease inside a rubber boot. A torn boot flings grease around; then the joint wears and makes a clicking sound in sharp turns. Fix it early: a boot is cheaper than an axle."),
+  K("AWD (all-wheel drive) powers all four wheels automatically, great on wet and snowy roads. 4WD trucks have a transfer case with 4-high and 4-low for off-road; it's not meant for dry pavement."),
+  K("Rear-wheel drive uses a driveshaft with U-joints. A clunk when you shift into drive can be a worn U-joint.")],qs:[
+  M("Why does a car need a differential?","Wheels need to spin at different speeds in a turn",["To make the engine quieter","To steer the car","To store power"],"The outside wheel goes farther."),
+  T("susp","boot","Tap the CV boot.","The rubber cover on the axle joint."),
+  M("A clicking noise from the front when turning sharply usually means…","A worn CV joint",["Low oil","Bad spark plugs","A dirty air filter"],"Often from a torn boot."),
+  M("What lets a 4WD truck switch between 2WD, 4-high and 4-low?","Transfer case",["Torque converter","Catalytic converter","Master cylinder"],"4-low is for slow, steep off-road work."),
+  T("car","diff","Tap the differential.","Between the drive wheels.")]}]},
+
+{key:"brakes",name:"Brakes",sub:"Pads, rotors, fluid",c:"#b5452e",lessons:[
+ {id:"how",title:"How brakes work",sub:"Hydraulics and friction",cards:[
+  K("Pressing the pedal pushes a piston in the master cylinder, which pressurizes brake fluid in the lines.",{d:"brake",hl:["hose"]}),
+  K("At each wheel, fluid pushes the caliper's piston, which squeezes the brake pads against the spinning rotor. Friction turns motion into heat.",{d:"brake",hl:["caliper","cpiston","pads","rotor"]}),
+  K("Some cars have drum brakes at the back: shoes push outward against a drum. Same idea, different shape."),
+  K("ABS (anti-lock brakes) pulses the brakes in a panic stop so the wheels don't lock and you can still steer. A buzzing, pulsing pedal in a hard stop is ABS doing its job: keep pressing hard."),
+  K("Brake fluid can't be compressed, so the pedal feels firm. Air or a leak in the lines makes it spongy.")],qs:[
+  T("brake","rotor","Tap the rotor.","The disc that spins with the wheel."),
+  T("brake","caliper","Tap the caliper.","The clamp over the rotor."),
+  T("brake","pads","Tap the brake pads.","The friction blocks that squeeze the rotor."),
+  M("What carries the force from your foot to the wheels?","Brake fluid",["Engine oil","A cable for each wheel","Air pressure"],"It's a hydraulic system."),
+  M("In a panic stop the pedal buzzes and pulses. What do you do?","Keep pressing hard: that's ABS working",["Pump the pedal","Let go","Pull the parking brake"],"ABS lets you steer while stopping.")]},
+ {id:"wear",title:"Brake sounds and wear",sub:"Squeal, grind, pulse",cards:[
+  K("Pads wear down. Many have a small metal tab that squeals when they're getting thin: that high squeal while braking is a reminder, not an emergency yet."),
+  K("Grinding means metal on metal: the pads are gone and the backing plate is cutting into the rotor. Stop putting it off; now you need rotors too."),
+  K("A pulsing pedal or a shaking steering wheel when braking normally (not ABS) usually means uneven rotors (often called warped). Rotors get replaced, or sometimes resurfaced if they're thick enough."),
+  K("A soft, spongy or sinking pedal is serious: air in the lines, a leak or a failing master cylinder. Get it checked before driving more."),
+  K("Car pulls to one side when braking: often a sticking caliper. Pads commonly last 30,000–70,000 miles (50,000–110,000 km); new pads are about 10–12 mm thick, and 3 mm means replace soon.")],qs:[
+  M("A high-pitched squeal when braking, but the car stops fine, usually means…","The pad wear indicator: pads are getting thin",["The rotors are perfect","The engine is overheating","Low tire pressure"],"Plan a brake job soon."),
+  M("Grinding when you brake means…","Pads worn through: metal on metal",["Normal break-in","Wet brakes","ABS working"],"Rotors are being damaged."),
+  M("The steering wheel shakes only when you brake from highway speed. Likely?","Uneven (warped) rotors",["Low oil","Bad battery","A dirty air filter"],"Replace or resurface the rotors."),
+  M("The brake pedal feels spongy and sinks toward the floor. You should…","Get it checked before driving more",["Ignore it","Pump it and keep driving","Add engine oil"],"Air or a leak in the hydraulic system."),
+  M("The mechanic says your pads are at 3 mm. That means…","Replace soon; new pads are about 10–12 mm",["They're brand new","They're the wrong size","Your rotors are too thick"],"Low but not at metal yet."),
+  M("The car pulls to one side only when braking. Common cause?","A sticking caliper",["A low tire on the other side","Bad spark plugs","A loose gas cap"],"One side grabs harder or drags.")]}]},
+
+{key:"susp",name:"Steering and suspension",sub:"Ride, handling, alignment",c:"#2a7f9e",lessons:[
+ {id:"suspparts",title:"Suspension parts",sub:"Springs, struts, joints",cards:[
+  K("Springs hold up the car's weight. Shocks (or struts) damp the bouncing. A strut is a shock that also holds the spring and is part of the structure.",{d:"susp",hl:["strut","spring"]}),
+  K("Control arms let the wheel move up and down. They bolt to the car through rubber bushings and to the knuckle through a ball joint.",{d:"susp",hl:["arm","bushing","ball","knuckle"]}),
+  K("The steering rack pushes the tie rods, which turn the knuckles. Worn tie rod ends make the steering feel loose and wear the tires.",{d:"susp",hl:["rack","tierod","knuckle"]}),
+  K("The sway bar links the left and right sides to cut body lean in turns. Its little end links wear out and clunk over bumps.",{d:"susp",hl:["sway"]}),
+  K("The wheel bearing lets the hub spin smoothly.",{d:"susp",hl:["bearing"]})],qs:[
+  T("susp","strut","Tap the strut.","The shock absorber running up to the body."),
+  T("susp","ball","Tap the ball joint.","The swivel between the control arm and the knuckle."),
+  T("susp","tierod","Tap the tie rod.","Runs from the steering rack to the knuckle."),
+  T("susp","arm","Tap the lower control arm.","The hinged arm at the bottom."),
+  M("What do shocks and struts do?","Damp bouncing",["Hold up the car's weight alone","Steer the car","Drive the wheels"],"The springs hold the weight; shocks stop it from bobbing."),
+  M("What connects the steering rack to the wheel?","Tie rods",["Ball joints","CV boots","Bushings"],"Rack, tie rod, knuckle.")]},
+ {id:"symp",title:"Ride problems and alignment",sub:"Clunks, hums, pulls",cards:[
+  K("Bouncy ride, nose dives under braking, or oily, leaking struts: worn shocks or struts."),
+  K("Clunk over bumps: often sway bar links, ball joints or bushings. Humming or growling that rises with speed and changes when you turn: a wheel bearing."),
+  K("Alignment is the angle of the wheels: toe (pointing in or out), camber (tilted in or out at the top) and caster. Bad alignment: the car pulls, the steering wheel is off-center, tires wear on one edge. Hitting a curb or pothole can knock it out."),
+  K("Balancing is different: weights on the wheel so it spins smoothly. Out of balance: a vibration in the steering wheel at highway speeds, often around 55–70 mph (90–110 km/h)."),
+  K("Rotation is moving tires between positions so they wear evenly. Rotation, balancing and alignment are three different services; don't let anyone blur them.")],qs:[
+  M("The car drifts to one side on a straight road and the steering wheel sits crooked. It needs…","An alignment",["A tire balance","An oil change","New spark plugs"],"The wheel angles are off."),
+  M("A vibration in the steering wheel that shows up around highway speed is usually…","Wheels out of balance",["Bad alignment","Low oil","A weak battery"],"Balancing fixes it."),
+  M("A hum that gets louder with speed and changes when you turn is classic for…","A bad wheel bearing",["Worn wiper blades","A loose gas cap","A dirty cabin filter"],"Turning loads one side more."),
+  M("A clunk from the front over bumps is often…","Sway bar links, ball joints or bushings",["Spark plugs","Brake fluid","The alternator"],"Worn joints rattle."),
+  M("The car keeps bouncing after a dip and the nose dives hard when braking. Likely?","Worn shocks or struts",["Bad alignment","Low tire pressure only","A failing starter"],"They're not damping."),
+  M("What's 'toe' in an alignment?","Whether the wheels point in or out, seen from above",["Tire pressure","Tread depth","How tight the lug nuts are"],"Bad toe wears tire edges fast.")]}]},
+
+{key:"tires",name:"Tires",sub:"Read them, check them",c:"#4a4a55",lessons:[
+ {id:"code",title:"Reading the sidewall",sub:"P225/45R17 94V",cards:[
+  K("Every tire has a size code like this one. Tap each part to see what it means.",{d:"tire"}),
+  K("225 is the width in millimeters. 45 is the aspect ratio: the sidewall is 45% as tall as the tire is wide.",{d:"tire",hl:["width","aspect"]}),
+  K("R means radial construction. 17 is the wheel diameter in inches.",{d:"tire",hl:["constr","rim"]}),
+  K("94 is the load index (how much weight each tire carries) and V is the speed rating. Replacement tires should match or beat both.",{d:"tire",hl:["load","speed"]}),
+  K("The DOT code's last four digits are the build date: '2321' means week 23 of 2021. Tires age out at around 6–10 years even with tread left.")],qs:[
+  T("tire","width","Tap the tire's width.","225 mm."),
+  T("tire","aspect","Tap the aspect ratio.","45: the sidewall is 45% of the width."),
+  T("tire","rim","Tap the wheel size.","17 inches."),
+  T("tire","speed","Tap the speed rating.","The letter at the end."),
+  M("A DOT code ending in 0919 means the tire was made…","Week 9 of 2019",["September 2019","9/19 tread depth","Load 919"],"Week, then year."),
+  M("In 205/55R16, what is 16?","Wheel diameter in inches",["Width in inches","Tire age","Pressure in psi"],"The rim size.")]},
+ {id:"care",title:"Pressure, tread and wear",sub:"The cheapest safety check",cards:[
+  K("Inflate to the pressure on the sticker in the driver's door jamb, not the 'max pressure' on the tire. Check monthly, cold (before driving). The TPMS light means one is low.",{d:"dash",hl:["tpms"]}),
+  K("New tires have about 10/32 inch (8 mm) of tread. The legal minimum in most places is 2/32 inch (1.6 mm). For rain and snow, replace closer to 4/32 inch (3 mm)."),
+  K("Wear patterns tell stories: worn in the center means overinflated. Both edges worn: underinflated. One edge: alignment. Scalloped, cupped patches: worn suspension."),
+  K("Rotate every 5,000–7,500 miles (8,000–12,000 km) so all four wear evenly. All-season tires are a compromise; true winter tires grip far better below about 7°C (45°F)."),
+  K("A slow leak from a nail in the tread can usually be plugged and patched. A puncture in the sidewall can't be repaired: that tire gets replaced.")],qs:[
+  M("Where do you find the right tire pressure for your car?","The sticker in the driver's door jamb",["The number on the tire sidewall","Any gas station sign","It's always 50 psi"],"The sidewall number is the maximum, not the target."),
+  M("Both outer edges of a tire are worn but the center is fine. Likely?","Underinflated",["Overinflated","Perfectly inflated","Too much tread"],"The edges carry the load when it sags."),
+  M("Only the inside edge is worn. Likely?","Alignment",["Too much air","Brand new tire","Wrong wiper blades"],"Toe or camber is off."),
+  M("Which puncture usually can't be repaired?","One in the sidewall",["A nail in the center of the tread","A slow leak at the valve","None of them"],"The sidewall flexes too much to hold a patch."),
+  M("Legal minimum tread in most places is about…","2/32 inch (1.6 mm)",["10/32 inch","1 inch","Any tread is fine"],"Safer to replace around 4/32 for wet roads."),
+  T("dash","tpms","Tap the tire pressure warning light.","The horseshoe with the exclamation mark.")]}]},
+
+{key:"ev",name:"Hybrids and EVs",sub:"What's different with electric",c:"#3a8f8f",lessons:[
+ {id:"ev",title:"Electric and hybrid basics",sub:"Batteries, motors, charging",cards:[
+  K("A hybrid has a gas engine plus an electric motor and a small battery. A plug-in hybrid has a bigger battery you charge from the wall for some all-electric miles."),
+  K("Regenerative braking: when you slow down, the motor works as a generator and puts energy back in the battery. Brake pads on hybrids and EVs last a long time."),
+  K("An EV has a big battery pack, one or more electric motors, an inverter (turns the battery's DC into AC for the motor) and usually a single-speed gearbox. No oil changes, spark plugs or exhaust."),
+  K("Charging: Level 1 is a regular household outlet (very slow). Level 2 is 240 volts (home charger or public, overnight full). DC fast charging gets you most of a charge in roughly 20–40 minutes on a road trip."),
+  K("kWh is energy (like gallons in the tank); kW is power (like the size of the hose). EVs still have a 12-volt battery, brakes, tires (which wear faster: they're heavy), coolant for the battery and cabin air filters.")],qs:[
+  M("What is regenerative braking?","The motor slows the car and recharges the battery",["Brakes that repair themselves","Extra brake pads","ABS for EVs"],"It's why EV brake pads last so long."),
+  M("Which charging is fastest?","DC fast charging",["Level 1 household outlet","Level 2 at home","They're all the same"],"For road trips."),
+  M("Which does an EV still need?","Tire rotations and brake fluid",["Oil changes","Spark plugs","A timing belt"],"No engine, but plenty of car."),
+  M("kWh measures…","Energy stored, like gallons in a tank",["Charging speed only","Motor size","Tire pressure"],"kW is the rate."),
+  M("Does an EV have a regular 12-volt battery?","Yes, for the lights, locks and computers",["No, never","Only in winter","Only hybrids do"],"If it dies, the car may not 'start' even with a full big battery.")]}]},
+
+{key:"lights",name:"Warning lights",sub:"Which ones mean stop",c:"#c08a1a",lessons:[
+ {id:"lights",title:"Dashboard lights",sub:"Red, amber, green",cards:[
+  K("Color tells urgency. Red: stop soon or now. Amber/yellow: get it checked. Green or blue: just information (headlights on, cruise control).",{d:"dash"}),
+  K("Stop now: oil pressure (oil can), engine temperature (thermometer in waves). Driving on these can destroy the engine.",{d:"dash",hl:["oil","temp"]}),
+  K("Red battery: the charging system isn't working; you have limited time before the car dies. Red brake: parking brake on, low brake fluid or a brake fault.",{d:"dash",hl:["batt","brake"]}),
+  K("Amber: check engine, ABS (normal brakes still work, anti-lock doesn't), tire pressure. Red airbag: the airbags may not deploy.",{d:"dash",hl:["cel","abs","tpms","airbag"]}),
+  K("When a light comes on, note what you were doing (speed, cold or warm, any noise). That detail helps the mechanic a lot.")],qs:[
+  T("dash","oil","Tap the light that means pull over and shut the engine off: low oil pressure.","The red oil can."),
+  T("dash","temp","Tap the engine temperature light.","The thermometer in waves."),
+  T("dash","cel","Tap the check engine light.","The engine outline."),
+  T("dash","batt","Tap the charging system light.","The battery shape."),
+  T("dash","abs","Tap the ABS light.","Letters ABS in a circle."),
+  M("A red warning light generally means…","Stop soon or now",["Information only","Check at your next oil change","The light bulb is old"],"Amber is check soon; green is info."),
+  M("The ABS light is on. Can you still brake?","Yes, normal brakes work but anti-lock doesn't",["No, the brakes are off","Only the parking brake works","Only at low speed"],"Get it checked; be gentle in slippery conditions.")]}]},
+
+{key:"shop",name:"At the mechanic",sub:"Talk like you know cars",c:"#5a5a8a",lessons:[
+ {id:"describe",title:"Describing a problem",sub:"Symptoms, not guesses",cards:[
+  K("Describe symptoms, not diagnoses. 'Grinding from the front left when braking' beats 'I think it's the rotors.'"),
+  K("Give the five Ws: What it does (noise, vibration, smell, light). When (cold start, after warming up, only when it rains). Where (front, back, which side). At what speed. Doing what (braking, turning, accelerating, idling)."),
+  K("Name the sound: squeal (high, often belts or brakes), grind (metal on metal), clunk (something loose or worn, often suspension), knock (deep, from the engine), tick (fast tapping, often valves or a small exhaust leak), hum or growl (bearings, tires), hiss (vacuum or coolant leak), whine (power steering, transmission)."),
+  K("Mention how long it's been happening and whether it's getting worse. A phone video with sound is gold."),
+  K("Good phrases: 'Can you show me?' 'What's urgent, and what can wait?' 'Is it safe to drive?'")],qs:[
+  M("Which description helps a mechanic most?","Grinding from the front left when braking, worse when cold, started a week ago",["It makes a weird noise sometimes","I think it needs rotors","It's broken"],"Where, when, what doing, how long."),
+  M("A clunk usually suggests…","Something loose or worn, often in the suspension",["A healthy engine","Low washer fluid","A full fuel tank"],"Clunks happen over bumps or when shifting."),
+  M("A hiss from under the hood often points to…","A vacuum or coolant leak",["Worn tires","A bad radio","A dead battery"],"Air or steam escaping."),
+  M("A whine that changes when you turn the steering wheel points to…","Power steering",["Brake pads","Exhaust","Fuel tank"],"Often low fluid or a tired pump."),
+  M("Why describe symptoms rather than diagnose?","It lets them find the real cause instead of chasing your guess",["Mechanics don't like customers","It's cheaper to guess","It doesn't matter"],"And you won't pay for a part you guessed wrong.")]},
+ {id:"maint",title:"The maintenance schedule",sub:"What's due when",cards:[
+  K("Your owner's manual has the real schedule. These are typical figures, so you can tell normal from upsell."),
+  K("Oil and filter: by the oil-life monitor or manual, often 5,000–10,000 miles (8,000–16,000 km). Tire rotation: 5,000–7,500 miles. Engine air filter: 15,000–30,000 miles. Cabin air filter: about yearly."),
+  K("Brake fluid: every 2–3 years. Coolant: first change often at 100,000 miles (160,000 km) or 5–10 years on modern long-life coolant. Spark plugs: 60,000–100,000 miles."),
+  K("Transmission fluid: varies a lot, 30,000–60,000 miles or 'lifetime' (many mechanics still change it around 60,000). Timing belt, if you have one: 60,000–100,000 miles."),
+  K("Wipers: every 6–12 months. Battery: have it tested once a year after year 3.")],qs:[
+  M("Where's the real maintenance schedule for your car?","The owner's manual",["The quick-lube window sticker","Any internet forum","The tire sidewall"],"The manufacturer knows the car."),
+  M("Typical brake fluid interval?","Every 2–3 years",["Every oil change","Never","Every 100,000 miles"],"It absorbs water over time."),
+  M("Tire rotation is usually every…","5,000–7,500 miles (8,000–12,000 km)",["50,000 miles","Every week","Only when they're bald"],"Often with an oil change."),
+  M("Iridium spark plugs typically last about…","60,000–100,000 miles",["5,000 miles","1 year","The life of the car always"],"Older copper plugs lasted much less."),
+  M("Cabin air filter: what does it do?","Cleans the air coming through your vents",["Filters engine oil","Filters fuel","Cleans the exhaust"],"Cheap and easy. A musty smell from the vents can mean it's overdue.")]},
+ {id:"smart",title:"Being a smart customer",sub:"Estimates, upsells, questions",cards:[
+  K("Get a written estimate before work starts, with parts and labor split. Labor is usually billed by 'book time' for the job times the shop's hourly rate."),
+  K("Parts: OEM is made by the car's maker; aftermarket is by another company (often fine, sometimes cheaper); used or remanufactured costs less still. Ask which they're quoting."),
+  K("Ask 'Can you show me?' and 'Can I have the old parts back?' Honest shops are happy to. Ask what warranty the repair carries."),
+  K("Common upsells: engine flushes, fuel injector cleaning without a symptom, nitrogen in tires, fluid flushes well before the manual's interval. Ask: 'Is that in my manufacturer's schedule?'"),
+  K("For anything big, get a second opinion. A diagnostic fee is normal: you're paying for their time to find the problem.")],qs:[
+  M("What should you get before a shop starts a big repair?","A written estimate with parts and labor split out",["Nothing, just pay later","A coupon","A full tank of gas"],"No surprises on the bill."),
+  M("OEM parts are…","Made by the car's own manufacturer",["Always used","Made by any company","Illegal"],"Aftermarket parts come from other companies."),
+  M("The shop recommends an 'engine flush' at a routine oil change with no problems. A good response?","'Is that in my manufacturer's schedule?'",["'Do everything you recommend'","'Flush it twice'","Say nothing"],"Usually not needed on a maintained engine."),
+  M("Which question best separates urgent from optional?","'What happens if I wait?'",["'What color is it?'","'Is it on sale?'","'How old is the mechanic?'"],"And 'Is it safe to drive?'"),
+  M("Why ask for your old parts back?","It confirms the work was actually done",["They're worth a lot","It's required by law everywhere","To reuse them"],"Honest shops don't mind.")]},
+ {id:"talk",title:"Mechanic talk",sub:"What they say, what it means",cards:[
+  K("'Your rotors are below spec.' They're too thin to resurface; they need replacing with the pads."),
+  K("'The CV boot is torn.' The grease cover on a front axle joint split. Often fixed by replacing the whole axle."),
+  K("'You've got a vacuum leak.' Unmeasured air is sneaking into the engine. Rough idle, lean codes like P0171, sometimes a hiss."),
+  K("'It's throwing a code.' The computer stored a trouble code (the check engine light). 'Misfire on cylinder 3' means plug, coil or injector on that cylinder."),
+  K("'Your struts are leaking.' Oil is seeping from the shock absorbers; they're worn. 'Your serpentine belt is cracked.' It's aging and should be replaced before it snaps."),
+  K("'Needs a 4-wheel alignment.' Setting all four wheels' angles. 'Your brake fluid tested high for moisture.' Time for a brake fluid flush.")],qs:[
+  M("'Your rotors are below spec' means…","Too thin to resurface; replace them",["They're perfect","They're the wrong color","They need air"],"Usually done with new pads."),
+  M("'Misfire on cylinder 3' usually points to…","The spark plug, coil or injector on cylinder 3",["The third tire","The third gear","The rear brakes"],"Swapping coils between cylinders is a common test."),
+  M("'You've got a vacuum leak' means…","Air is sneaking into the engine where it shouldn't",["A tire is flat","The vacuum cleaner is broken","Coolant is boiling"],"It makes the engine run lean and idle rough."),
+  M("'Your struts are leaking' means…","The shock absorbers are worn and losing oil",["The fuel tank leaks","It's raining inside","The tires are low"],"Leaking struts don't damp well."),
+  M("'It's throwing a code' means…","The computer stored a trouble code, usually with the check engine light",["The radio needs a code","The alarm went off","The key needs reprogramming"],"A scan tool reads it.")]}]}];
+/* A-Z glossary for quick lookups (extra terms beyond the diagrams) */
+const GLOSSARY=[
+ ["ABS","Anti-lock braking system: pulses the brakes in a hard stop so the wheels don't lock."],
+ ["Alignment","Setting the wheel angles (toe, camber, caster) so the car tracks straight and tires wear evenly."],
+ ["Alternator","Belt-driven generator that charges the battery and runs the electrics while the engine runs."],
+ ["AWD","All-wheel drive: power to all four wheels automatically."],
+ ["Balancing","Small weights on the wheel so it spins without vibration."],
+ ["Ball joint","Swivel joint linking the control arm to the steering knuckle."],
+ ["Bushing","Rubber cushion where suspension arms bolt to the car."],
+ ["Caliper","The clamp that squeezes the brake pads against the rotor."],
+ ["Camshaft","Shaft with lobes that open the valves."],
+ ["Catalytic converter","Exhaust part that turns toxic gases into less harmful ones."],
+ ["Check engine light","Amber engine-shaped light; the computer stored a trouble code."],
+ ["Coolant","Antifreeze and water mix that carries heat from the engine to the radiator."],
+ ["Crankshaft","Turns the pistons' up-and-down into rotation."],
+ ["CV axle","Front-drive axle with flexible constant-velocity joints."],
+ ["CVT","Continuously variable transmission: belt and pulleys instead of gears."],
+ ["Differential","Gearbox that lets the drive wheels turn at different speeds."],
+ ["Displacement","Total volume of the cylinders, in liters."],
+ ["Driveshaft","Tube carrying power from the transmission to the rear differential."],
+ ["ECU / PCM","The engine's computer."],
+ ["Fuel injector","Sprays fuel into the engine."],
+ ["Head gasket","Seal between the cylinder head and the block."],
+ ["Horsepower","How fast the engine can do work."],
+ ["Ignition coil","Makes the high voltage for a spark plug."],
+ ["Master cylinder","Turns pedal pressure into brake fluid pressure."],
+ ["MAF sensor","Mass airflow sensor: measures the air coming into the engine."],
+ ["Misfire","A cylinder didn't burn properly. Shaking, stumbling, often a flashing check engine light."],
+ ["O2 sensor","Measures oxygen in the exhaust so the computer can adjust fuel."],
+ ["OBD-II","The diagnostic port under the dash for reading trouble codes."],
+ ["OEM","Parts made by the car's own manufacturer."],
+ ["Rotor","The brake disc the pads squeeze."],
+ ["Serpentine belt","One belt that drives the alternator, A/C and other accessories."],
+ ["Spark plug","Makes the spark that ignites the fuel in a gas engine."],
+ ["Starter","Electric motor that cranks the engine to start it."],
+ ["Strut","Shock absorber that also supports the spring and the car."],
+ ["Thermostat","Valve that opens when the engine is warm to send coolant to the radiator."],
+ ["Throttle body","Valve that lets in more air as you press the gas."],
+ ["Tie rod","Links the steering rack to the wheel's knuckle."],
+ ["Timing belt / chain","Keeps the camshafts in sync with the crankshaft."],
+ ["Torque","Twisting force; what you feel pulling away and towing."],
+ ["Torque converter","Fluid coupling in an automatic that replaces the clutch."],
+ ["TPMS","Tire pressure monitoring system."],
+ ["Transaxle","Transmission and differential in one unit (front-wheel drive)."],
+ ["Transfer case","Splits power front and rear in a 4WD; gives 4-high and 4-low."],
+ ["Turbocharger","Exhaust-driven fan that forces extra air in for more power."],
+ ["Water pump","Pumps coolant around the engine."],
+ ["Wheel bearing","Lets the hub spin; a bad one hums louder with speed."]];
+
+
+/* ---------- saved state ---------- */
+const FRESH=()=>({done:{},q:{},days:[],daily:{},streak:{n:0,last:null},sound:true,seenParts:{}});
+let S=FRESH(); try{ const raw=localStorage.getItem(LS); if(raw) S=Object.assign(S,JSON.parse(raw)); }catch(e){}
+function save(){ try{ localStorage.setItem(LS,JSON.stringify(S)); }catch(e){} }
+const dstr=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const today=()=>dstr(new Date()), yesterday=()=>{ const d=new Date(); d.setDate(d.getDate()-1); return dstr(d); };
+function practiced(){ const t=today(); if(!S.days.includes(t)){ S.days.push(t); S.days=S.days.slice(-200); } const st=S.streak; if(st.last!==t){ st.n=st.last===yesterday()?st.n+1:1; st.last=t; } save(); }
+const streakNow=()=>S.streak.last===today()||S.streak.last===yesterday()?S.streak.n:0;
+
+/* ---------- sound (the tab bar adds a haptic tap to every sound) ---------- */
+let AC=null; function ac(){ try{ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==="suspended") AC.resume(); }catch(e){ AC=null; } return AC; }
+function tone(f,t0,d,v){ const a=AC,o=a.createOscillator(),g=a.createGain(); o.frequency.value=f; g.gain.setValueAtTime(0,a.currentTime+t0); g.gain.linearRampToValueAtTime(v,a.currentTime+t0+.005); g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t0+d); o.connect(g).connect(a.destination); o.start(a.currentTime+t0); o.stop(a.currentTime+t0+d+.02); }
+function snd(k){ if(!S.sound||!ac()) return; if(k==="ok"){ tone(660,0,.12,.18); tone(990,.07,.16,.16); } else if(k==="no") tone(200,0,.22,.2); else if(k==="done") [523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.22,.15)); else tone(520,0,.05,.12); }
+
+/* ---------- index ---------- */
+const LESSONS=[]; UNITS.forEach(u=>u.lessons.forEach(l=>{ l.u=u; LESSONS.push(l); l.qs.forEach((q,i)=>{ q.id=l.id+":"+i; q.lesson=l; }); }));
+const ALLQ=LESSONS.flatMap(l=>l.qs);
+const nextLesson=()=>LESSONS.find(l=>!S.done[l.id])||null;
+const qstat=q=>S.q[q.id]||(S.q[q.id]={b:0,due:0,n:0,w:0});
+const DAY=864e5, GAP=[0,1,2,4,8,16,32];
+function grade(q,ok){ const s=qstat(q); s.n++; if(ok){ s.b=Math.min(GAP.length-1,s.b+1); s.due=Date.now()+GAP[s.b]*DAY*.95; } else { s.w++; s.b=0; s.due=Date.now(); } save(); }
+const mastered=()=>Object.values(S.q).filter(x=>x.b>=3).length;
+
+/* ---------- play screen ---------- */
+let SES=null, ANIM=null;
+function openPlay(){ document.body.classList.add("playing"); play.hidden=false; scrollTo(0,0); }
+function closePlay(){ stopAnim(); SES=null; play.hidden=true; document.body.classList.remove("playing"); home(); }
+$('pclose').onclick=closePlay;
+const setProgress=(i,n)=>{ $('pfill').style.width=`${Math.round(i/n*100)}%`; };
+function stopAnim(){ if(ANIM){ cancelAnimationFrame(ANIM.raf); ANIM=null; } }
+// show a diagram in the stage; o.anim runs the engine cycle; onTap gets part ids
+function showDiagram(id,o={},onTap){ stopAnim(); stage.hidden=false; stage.className="stage st-"+id; stage.innerHTML=diagram(id,o); stage.onclick=e=>{ const g=e.target.closest(".pt"); if(g&&onTap) onTap(g.dataset.p,g); };
+  if(id==="cyl"&&o.anim) animate(o); }
+function animate(o){ const A=ANIM={th:o.th||0,raf:0,last:performance.now(),paused:false,speed:o.speed||70};
+  const lab=$('stroke');
+  const step=t=>{ if(ANIM!==A) return; const dt=Math.min(100,t-A.last); A.last=t; if(!A.paused) A.th=(A.th+dt*A.speed/1000)%720;
+    const hl=[...stage.querySelectorAll(".pt.hl")].map(g=>g.dataset.p); const c=cylParts(A.th); const svg=stage.querySelector("svg");
+    if(svg){ svg.innerHTML=c.svg.replace(/<g class="pt" data-p="([a-z]+)">/g,(m,p)=>`<g class="pt${hl.includes(p)?" hl":""}" data-p="${p}">`); }
+    const L=$('stroke'); if(L) L.innerHTML=`<b>${c.st+1}. ${STROKES[c.st][0]}</b> ${esc(STROKES[c.st][1])}`;
+    A.raf=requestAnimationFrame(step); };
+  A.raf=requestAnimationFrame(step); }
+function fb(html,kind){ const f=$('fb'); if(f){ f.className="fb "+(kind||""); f.innerHTML=html; } }
+
+/* ---------- lessons ---------- */
+function startLesson(L){ const items=[...L.cards.map(c=>({t:"card",c})),...shuffle(L.qs).map(q=>({t:"q",q}))]; SES={kind:"lesson",L,items,i:0,miss:0}; openPlay(); $('pcount').textContent=""; lessonStep(); }
+function lessonStep(){ const s=SES; setProgress(s.i,s.items.length); if(s.i>=s.items.length) return lessonDone();
+  const it=s.items[s.i]; if(it.t==="card") return showCard(it.c,()=>{ s.i++; lessonStep(); }, s.items[s.i+1]&&s.items[s.i+1].t==="q");
+  ask(it.q,ok=>{ if(!ok) s.miss++; s.i++; lessonStep(); }); }
+function showCard(c,next,lastCard){ const s=SES;
+  if(c.d){ showDiagram(c.d,{hl:c.hl,theta:c.th||0,th:c.th||0,anim:c.anim},(p,g)=>{ const P=PARTS[c.d].p[p]; if(P) $('tapinfo').innerHTML=`<b>${esc(P[0])}</b> ${esc(P[1])}`; }); }
+  else { stopAnim(); stage.hidden=true; stage.innerHTML=""; }
+  panel.innerHTML=`<div class="card2"><p class="eyebrow">${esc(s.L.u.name)} · ${esc(s.L.title)}</p>${c.anim?`<p class="strokebox" id="stroke"></p>`:""}<p class="idea">${esc(c.t)}</p>${c.d?`<p class="tapinfo muted small" id="tapinfo">Tap any part of the diagram to see what it is.</p>`:""}
+    <button class="btn go wide" id="nx">${lastCard?"Quiz me":"Next"}</button></div>`;
+  $('nx').onclick=()=>{ snd("tap"); next(); }; }
+function ask(q,done){ const s=SES; let answered=false;
+  if(q.k==="tap"){ showDiagram(q.d,{theta:200},(p,g)=>{ if(answered) return; answered=true; const ok=p===q.p; grade(q,ok); snd(ok?"ok":"no");
+      g.classList.add(ok?"ok":"bad"); if(!ok) stage.querySelector(`.pt[data-p="${q.p}"]`).classList.add("ok");
+      const P=PARTS[q.d].p, mine=P[p]?P[p][0]:p; fb(`<b>${ok?"Right.":`That's the ${esc(mine.toLowerCase())}.`}</b> ${esc(q.why||P[q.p][1])}`,ok?"good":"bad"); finish(ok); });
+    panel.innerHTML=`<div class="card2"><p class="eyebrow">Tap the part</p><p class="idea">${esc(q.q)}</p><div class="fb" id="fb"></div><div id="act"></div></div>`; }
+  else { stopAnim(); stage.hidden=true; stage.innerHTML=""; const opts=shuffle([q.a,...q.w]);
+    panel.innerHTML=`<div class="card2"><p class="eyebrow">${esc(q.lesson.u.name)}</p><p class="idea">${esc(q.q)}</p><div class="choices">${opts.map(o=>`<button class="choice" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div><div class="fb" id="fb"></div><div id="act"></div></div>`;
+    panel.querySelectorAll(".choice").forEach(b=>b.onclick=()=>{ if(answered) return; answered=true; const ok=b.dataset.o===q.a; grade(q,ok); snd(ok?"ok":"no");
+      panel.querySelectorAll(".choice").forEach(x=>{ x.disabled=true; if(x.dataset.o===q.a) x.classList.add("right"); }); if(!ok) b.classList.add("wrong");
+      fb(`<b>${ok?"Right.":"Not quite."}</b> ${esc(q.why||"")}`,ok?"good":"bad"); finish(ok); }); }
+  function finish(ok){ $('act').innerHTML=`<button class="btn go wide" id="nx">Continue</button>`; $('nx').onclick=()=>done(ok); } }
+function lessonDone(){ const s=SES, n=s.L.qs.length, st=s.miss===0?3:s.miss<=Math.ceil(n/4)?2:1; S.done[s.L.id]=Math.max(S.done[s.L.id]||0,st); practiced(); snd("done"); stopAnim(); stage.hidden=true; setProgress(1,1);
+  const nl=nextLesson();
+  panel.innerHTML=`<div class="card2 fin"><p class="eyebrow">Lesson complete</p><h2>${esc(s.L.title)}</h2><div class="stars">${[1,2,3].map(i=>`<i class="${i<=st?"on":""}">★</i>`).join("")}</div>
+    <p class="muted">${n-s.miss} of ${n} right${s.miss?". Missed questions come back in your daily review.":". Perfect."}</p>
+    ${nl?`<button class="btn go wide" id="nl">Next: ${esc(nl.title)}</button>`:""}<button class="btn ${nl?"ghost":"go"} wide" id="dn">Done</button></div>`;
+  $('dn').onclick=closePlay; if($('nl')) $('nl').onclick=()=>startLesson(nl); }
+
+/* ---------- daily review: what's due, weakest first ---------- */
+function reviewPool(){ const learned=ALLQ.filter(q=>S.done[q.lesson.id]); const now=Date.now();
+  const due=learned.filter(q=>qstat(q).due<=now).sort((a,b)=>qstat(a).b-qstat(b).b||qstat(b).w-qstat(a).w);
+  return shuffle(due.slice(0,10)).concat(shuffle(learned.filter(q=>!due.includes(q))).slice(0,Math.max(0,10-due.length))); }
+function startReview(){ const qs=reviewPool(); if(!qs.length) return; SES={kind:"review",qs,i:0,right:0}; openPlay(); $('pcount').textContent=""; reviewStep(); }
+function reviewStep(){ const s=SES; setProgress(s.i,s.qs.length); $('pcount').textContent=`${Math.min(s.i+1,s.qs.length)} / ${s.qs.length}`;
+  if(s.i>=s.qs.length){ S.daily[today()]=true; practiced(); snd("done"); stage.hidden=true; $('pcount').textContent="";
+    panel.innerHTML=`<div class="card2 fin"><p class="eyebrow">Daily review</p><h2>${s.right} of ${s.qs.length}</h2><p class="muted">Streak: ${streakNow()} day${streakNow()===1?"":"s"}. Questions you know well come back less often.</p><button class="btn go wide" id="ag">Another round</button><button class="btn ghost wide" id="dn">Done</button></div>`;
+    $('ag').onclick=startReview; $('dn').onclick=closePlay; return; }
+  ask(s.qs[s.i],ok=>{ if(ok) s.right++; s.i++; reviewStep(); }); }
+
+/* ---------- explore the diagrams ---------- */
+function explore(id){ SES={kind:"explore",id}; openPlay(); $('pcount').textContent=""; $('pfill').style.width="0%"; const D=PARTS[id];
+  panel.innerHTML=`<div class="card2"><p class="eyebrow">Explore</p><h2 class="vh">${esc(D.title)}</h2><p class="muted">${esc(D.sub)}</p>${id==="cyl"?`<p class="strokebox" id="stroke"></p><div class="row2"><button class="btn ghost small" id="pp">Pause</button><button class="btn ghost small" id="slow">Slower</button></div>`:""}
+    <p class="idea tapinfo" id="tapinfo">Tap any part.</p><div class="partlist">${Object.entries(D.p).map(([k,v])=>`<button class="pchip" data-k="${k}">${esc(v[0])}</button>`).join("")}</div>
+    <button class="btn go wide" id="qz">Quiz me on this diagram</button></div>`;
+  const pick=p=>{ const P=D.p[p]; if(!P) return; S.seenParts[id+":"+p]=1; save(); $('tapinfo').innerHTML=`<b>${esc(P[0])}.</b> ${esc(P[1])}`; stage.querySelectorAll(".pt").forEach(g=>g.classList.toggle("hl",g.dataset.p===p)); panel.querySelectorAll(".pchip").forEach(b=>b.classList.toggle("on",b.dataset.k===p)); snd("tap"); };
+  showDiagram(id,{anim:id==="cyl",theta:200},pick);
+  panel.querySelectorAll(".pchip").forEach(b=>b.onclick=()=>pick(b.dataset.k));
+  if(id==="cyl"){ $('pp').onclick=()=>{ if(!ANIM) return; ANIM.paused=!ANIM.paused; $('pp').textContent=ANIM.paused?"Play":"Pause"; }; $('slow').onclick=()=>{ if(!ANIM) return; ANIM.speed=ANIM.speed>40?25:70; $('slow').textContent=ANIM.speed<40?"Normal speed":"Slower"; }; }
+  $('qz').onclick=()=>tapQuiz(id); }
+function tapQuiz(id){ const D=PARTS[id], qs=shuffle(Object.keys(D.p)).map(p=>({k:"tap",d:id,p,q:`Tap the ${D.p[p][0].replace(/^[A-Z0-9]+: /,"").toLowerCase()}.`,why:D.p[p][1],id:"x:"+id+":"+p,lesson:{u:{name:D.title}}}));
+  SES={kind:"tapquiz",qs,i:0,right:0,id}; tapStep(); }
+function tapStep(){ const s=SES; setProgress(s.i,s.qs.length); $('pcount').textContent=`${Math.min(s.i+1,s.qs.length)} / ${s.qs.length}`;
+  if(s.i>=s.qs.length){ practiced(); snd("done"); $('pcount').textContent=""; panel.innerHTML=`<div class="card2 fin"><p class="eyebrow">${esc(PARTS[s.id].title)}</p><h2>${s.right} of ${s.qs.length}</h2><button class="btn go wide" id="ag">Again</button><button class="btn ghost wide" id="dn">Done</button></div>`; $('ag').onclick=()=>tapQuiz(s.id); $('dn').onclick=closePlay; return; }
+  ask(s.qs[s.i],ok=>{ if(ok) s.right++; s.i++; tapStep(); }); }
+
+/* ---------- glossary ---------- */
+function glossary(){ const all=[...GLOSSARY.map(([n,d])=>({n,d})),...Object.values(PARTS).flatMap(D=>Object.values(D.p).map(([n,d])=>({n:n.replace(/^[A-Z0-9]+: /,""),d})))];
+  const seen=new Set(), list=all.filter(x=>{ const k=x.n.toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true; }).sort((a,b)=>a.n.localeCompare(b.n));
+  app.innerHTML=`${backBar("Glossary")}<input class="search" id="gq" type="search" placeholder="Search parts and terms" autocomplete="off"><div class="gloss" id="gl"></div>`;
+  const draw=f=>{ const q=f.trim().toLowerCase(); $('gl').innerHTML=list.filter(x=>!q||x.n.toLowerCase().includes(q)||x.d.toLowerCase().includes(q)).map(x=>`<div class="gi"><b>${esc(x.n)}</b><span>${esc(x.d)}</span></div>`).join("")||`<p class="muted">Nothing matches.</p>`; };
+  $('gq').oninput=e=>draw(e.target.value); draw(""); scrollTo(0,0); }
+const backBar=t=>`<div class="bar"><button class="x" data-act="home" aria-label="Back"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M14 4 7 11l7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="ttl">${esc(t)}</div></div>`;
+
+/* ---------- home ---------- */
+function home(){ const nl=nextLesson(), nd=Object.keys(S.done).length, pool=reviewPool().length, did=S.daily[today()], due=ALLQ.filter(q=>S.done[q.lesson.id]&&qstat(q).due<=Date.now()).length;
+  app.innerHTML=`
+  <div class="brand"><h1>Cars</h1></div>
+  <div class="chips"><span class="chip"><b>${nd}</b><small>of ${LESSONS.length} lessons</small></span>${streakNow()?`<span class="chip"><b>${streakNow()}</b><small>day streak</small></span>`:""}<span class="chip"><b>${mastered()}</b><small>facts mastered</small></span></div>
+  ${nl?`<button class="next" style="--cc:${nl.u.c}" data-act="lesson" data-id="${nl.id}"><span class="eyebrow">${nd?"Next lesson":"Start here"} · ${esc(nl.u.name)}</span><h2>${esc(nl.title)}</h2><p>${esc(nl.sub)}</p><span class="go">${nd?"Continue":"Start"}</span></button>`
+     :`<button class="next" style="--cc:#3c6e47" data-act="review"><span class="eyebrow">All lessons done</span><h2>Keep it fresh</h2><p>Daily review keeps it all in your head.</p><span class="go">Review</span></button>`}
+  <div class="duo">
+    <button class="tile" data-act="review" ${pool?"":"disabled"}><b>Daily review${did?" ✓":""}</b><span>${pool?(due?`${Math.min(due,10)} due · weakest first`:"10 questions from your lessons"):"Finish a lesson first"}</span></button>
+    <button class="tile" data-act="gloss"><b>Glossary</b><span>Every part and term, A to Z</span></button>
+  </div>
+  <section class="card"><h3>Explore the diagrams</h3><p class="muted">Tap the parts to learn where everything is. Watch the engine run.</p><div class="vis">
+    ${Object.entries(PARTS).map(([k,D])=>`<button class="vrow" data-act="explore" data-k="${k}"><b>${esc(D.title)}</b><span>${Object.keys(D.p).length} parts</span></button>`).join("")}</div></section>
+  ${UNITS.map(u=>{ const dn=u.lessons.filter(l=>S.done[l.id]).length; return `<section class="card unit" style="--cc:${u.c}">
+    <div class="uhead"><div><h3>${esc(u.name)}</h3><p class="muted">${esc(u.sub)}</p></div><span class="ucount">${dn}/${u.lessons.length}</span></div>
+    ${u.lessons.map((l,i)=>{ const st=S.done[l.id]||0, isN=nl&&nl.id===l.id; return `<button class="lrow ${st?"done":""} ${isN?"nx":""}" data-act="lesson" data-id="${l.id}"><span class="lnum">${st?"✓":i+1}</span><span class="lt"><b>${esc(l.title)}</b><span>${esc(l.sub)}</span></span>${st?`<span class="lst">${"★".repeat(st)}<i>${"★".repeat(3-st)}</i></span>`:""}</button>`; }).join("")}</section>`; }).join("")}
+  <section class="card"><h3>How it works</h3><div class="how">
+    <p><b>Lessons</b> walk through one system at a time with diagrams, then quiz you. Tap any part on a diagram to see what it is.</p>
+    <p><b>Daily review</b> brings back what you missed until it sticks. No limits: do as many rounds as you like.</p>
+    <p>Service intervals here are typical figures. Your owner's manual always wins.</p></div></section>
+  <div class="foot"><div id="bk" style="width:100%"></div><div class="row" style="justify-content:center"><button class="btn ghost small" data-act="sound">Sounds ${S.sound?"on":"off"}</button></div><div>Version ${esc(APP_VERSION)}</div></div>`;
+  if(window.GT_BK) GT_BK.ui($('bk'),{beforeBackup:save}); }
+app.addEventListener("click",e=>{ const b=e.target.closest("[data-act]"); if(!b||b.disabled) return; const a=b.dataset.act; ac();
+  if(a==="lesson") return startLesson(LESSONS.find(l=>l.id===b.dataset.id));
+  if(a==="review") return startReview();
+  if(a==="explore") return explore(b.dataset.k);
+  if(a==="gloss") return glossary();
+  if(a==="home"){ home(); return scrollTo(0,0); }
+  if(a==="sound"){ S.sound=!S.sound; save(); return home(); } });
+
+/* ---------- offline + updates (shared with the other tabs) ---------- */
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")) navigator.serviceWorker.register("../sw.js").catch(()=>{});
+async function checkUpdate(){ if(!navigator.onLine||APP_VERSION==="dev"||!play.hidden) return;
+  try{ const r=await fetch("../version.json",{cache:"no-store"}); if(!r.ok) return; const v=(await r.json()).v; if(v&&v!==APP_VERSION) $('updBtn').hidden=false; }catch(e){} }
+$('updBtn').onclick=async()=>{ $('updBtn').textContent="Updating…"; try{ const reg=await navigator.serviceWorker?.getRegistration(); await reg?.update(); }catch(e){} location.reload(); };
+setTimeout(checkUpdate,1500); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); });
+window.CARS={get SES(){ return SES; }, LESSONS, ALLQ};
+home();
+
+</script>
+<script>/* ==TABBAR== */
+/* The bottom tab bar shared by every tab (tools/tabbar.js, copied in by tools/build_editions.py).
+   Outline icons for the other tabs, a filled icon in the tint color for the one you're on. */
+(function(){
+  const m=location.pathname.match(/\/(usa|earth|math|games|elements|chess|cars)\/(?:index\.html)?$/), cur=m?m[1]:"", root=m?"../":"./";
+  const I=(o,f)=>`<svg viewBox="0 0 28 28" aria-hidden="true"><g class="o" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${o}</g><g class="f">${f}</g></svg>`;
+  const T=[
+    ["",'World',I('<circle cx="14" cy="14" r="10"/><path d="M4 14h20M14 4c3 3 4.5 6.5 4.5 10S17 21 14 24c-3-3-4.5-6.5-4.5-10S11 7 14 4z"/>',
+      '<circle cx="14" cy="14" r="11" fill="currentColor"/><path d="M3.5 14h21M14 3.5c3 3 4.5 6.6 4.5 10.5S17 21.5 14 24.5c-3-3-4.5-6.6-4.5-10.5S11 6.5 14 3.5z" fill="none" stroke="var(--glass-solid,#fff)" stroke-width="1.6"/>')],
+    ["usa","USA",I('<path d="M6 24V4"/><path d="M6 5h14l-3 4.5 3 4.5H6"/>',
+      '<path d="M6 24V4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M6.5 4.5h14.5l-3.2 4.8 3.2 4.7H6.5z" fill="currentColor"/>')],
+    ["earth","Earth",I('<path d="M3 23l7.5-13 4.5 7 3-4.5L25 23z"/><circle cx="20" cy="7" r="2.2"/>',
+      '<path d="M2.5 23.5 10.5 9.5l4.5 7 3-4.6 7.5 11.6z" fill="currentColor"/><circle cx="20.5" cy="6.5" r="2.6" fill="currentColor"/>')],
+    ["math","Math",I('<rect x="4" y="4" width="20" height="20" rx="5"/><path d="M9 10h5M11.5 7.5v5M9 18.5h5M16.5 9.5l3 3M19.5 9.5l-3 3M16.5 17h3M16.5 20h3"/>',
+      '<rect x="3.5" y="3.5" width="21" height="21" rx="5.5" fill="currentColor"/><path d="M9 10h5M11.5 7.5v5M9 18.5h5M16.5 9.5l3 3M19.5 9.5l-3 3M16.5 17h3M16.5 20h3" fill="none" stroke="var(--glass-solid,#fff)" stroke-width="1.8" stroke-linecap="round"/>')],
+    ["games","Games",I('<path d="M8.5 8h11a5.5 5.5 0 0 1 5.3 7l-1.3 4.6a3 3 0 0 1-5 1.3L16 18.5h-4L9.5 21a3 3 0 0 1-5-1.3L3.2 15a5.5 5.5 0 0 1 5.3-7z"/><path d="M9.5 11.5v4M7.5 13.5h4"/><circle cx="18.5" cy="12.5" r=".9" fill="currentColor"/><circle cx="20.5" cy="14.8" r=".9" fill="currentColor"/>',
+      '<path d="M8.5 7.5h11a6 6 0 0 1 5.8 7.6L24 19.8a3.2 3.2 0 0 1-5.4 1.4l-2.4-2.6h-4.4l-2.4 2.6A3.2 3.2 0 0 1 4 19.8l-1.3-4.7a6 6 0 0 1 5.8-7.6z" fill="currentColor"/><path d="M9.5 11.5v4M7.5 13.5h4" stroke="var(--glass-solid,#fff)" stroke-width="1.8" stroke-linecap="round"/><circle cx="18.5" cy="12.3" r="1.1" fill="var(--glass-solid,#fff)"/><circle cx="20.6" cy="14.7" r="1.1" fill="var(--glass-solid,#fff)"/>')],
+    ["elements","Elements",I('<path d="M3.5 5.5h4v13h-4zM20.5 5.5h4v13h-4zM9.5 10.5h9v8h-9zM7.5 22.5h13"/>',
+      '<path d="M3 5h5v14H3zM20 5h5v14h-5zM9.5 10h9v9h-9z" fill="currentColor"/><path d="M7.5 22.5h13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>')],
+    ["chess","Chess",I('<path d="M9.2 22.5C9.2 19.4 10.6 17.6 13.2 15.6L10.6 15.1C9.2 15.9 7.6 15.7 6.8 14.6L6.3 13.2C6.2 12.2 6.9 11.2 8 10.2L10.4 7.6L11.6 4.6L13.6 6.7C17.9 7 20.9 10.4 20.9 15.4L20.6 22.5ZM7.6 23.5h13.6"/><circle cx="11.6" cy="10" r=".7" fill="currentColor" stroke="none"/>',
+      '<path fill="currentColor" fill-rule="evenodd" d="M9.2 22.5C9.2 19.4 10.6 17.6 13.2 15.6L10.6 15.1C9.2 15.9 7.6 15.7 6.8 14.6L6.3 13.2C6.2 12.2 6.9 11.2 8 10.2L10.4 7.6L11.6 4.6L13.6 6.7C17.9 7 20.9 10.4 20.9 15.4L20.6 22.5ZM12.65 10a1.05 1.05 0 1 1-2.1 0a1.05 1.05 0 1 1 2.1 0Z"/><rect x="7" y="22.3" width="14.8" height="2.4" rx="1.2" fill="currentColor"/>')],
+    ["cars","Cars",I('<path d="M3.5 17.5v-3.2c0-1 .6-1.8 1.6-2l2.6-.6 2.6-3.4c.5-.6 1.2-.9 2-.9h5.6c.8 0 1.5.3 2 .9l2.8 3.4 1.9.4c1 .2 1.6 1 1.6 2v3.4h-2"/><path d="M9.5 17.5h9M7.7 11.7h12.6"/><circle cx="7" cy="18" r="2.4"/><circle cx="21" cy="18" r="2.4"/>',
+      '<path d="M3 17.6v-3.3c0-1.2.8-2.2 2-2.4l2.4-.5 2.6-3.5c.6-.8 1.5-1.2 2.4-1.2h5.4c1 0 1.9.4 2.4 1.2l2.7 3.5 1.8.4c1.2.2 2 1.2 2 2.4v3.4z" fill="currentColor"/><circle cx="7.2" cy="18.2" r="3" fill="currentColor" stroke="var(--glass-solid,#fff)" stroke-width="1.6"/><circle cx="20.8" cy="18.2" r="3" fill="currentColor" stroke="var(--glass-solid,#fff)" stroke-width="1.6"/>')]
+  ];
+  const nav=document.createElement("nav"); nav.className="tabbar"; nav.setAttribute("aria-label","Tabs");
+  nav.innerHTML=T.map(([k,n,ic])=>`<a href="${root}${k?k+"/":""}"${k===cur?' aria-current="page"':""}>${ic}<span>${n}</span></a>`).join("");
+  document.body.appendChild(nav); document.body.classList.add("has-tabbar");
+})();
+/* ================= SHELL MOTION =================
+   Shared by every tab: a compact title that fades into a top bar once the large title scrolls away,
+   haptic taps, numbers that count up, sections that rise in as you scroll, sliding segmented controls,
+   and games and lessons that open from the spot you tapped. */
+(function(){
+  const D=document, B=D.body, RM=matchMedia("(prefers-reduced-motion: reduce)");
+  /* where the last tap landed, so opening screens can grow out of it */
+  D.addEventListener("pointerdown",e=>{ const r=D.documentElement.style; r.setProperty("--tapx",e.clientX+"px"); r.setProperty("--tapy",e.clientY+"px"); },{capture:true,passive:true});
+
+  /* haptics: a real tick on iPhone (iOS 18 switch trick), a short buzz on Android */
+  const hl=D.createElement("label"), hi=D.createElement("input"); hi.type="checkbox"; hi.setAttribute("switch",""); hi.tabIndex=-1;
+  hl.setAttribute("aria-hidden","true"); hl.style.cssText="position:fixed;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;left:-9px;top:0";
+  hl.appendChild(hi); B.appendChild(hl); hl.addEventListener("click",e=>e.stopPropagation());
+  // the iPhone trick taps a hidden switch, which would pull focus (and the keyboard) away from a text box, so skip it while typing
+  const typing=()=>{ const a=D.activeElement; return !!a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!/^(checkbox|radio|button|submit|range)$/.test(a.type)); };
+  const haptic=()=>{ try{ if(navigator.vibrate&&!/iP(hone|ad|od)/.test(navigator.userAgent)) navigator.vibrate(8); else if(!typing()) hl.click(); }catch(e){} };
+  window.GT_HAPTIC=haptic;
+  let lastTap=null, lastAt=0;
+  D.addEventListener("pointerdown",e=>{ lastTap=e.target.closest("button,[role=button],a,.mc,.qc,.cell,.tile"); lastAt=performance.now(); },{capture:true,passive:true});
+  /* answer feedback: the thing you tapped springs on a right answer and shakes on a wrong one */
+  function react(kind){ if(RM.matches||!lastTap||!lastTap.isConnected||performance.now()-lastAt>700) return; if(lastTap.closest(".tabbar,.pad,.kb,.dspad,.ckeys,.msboard,.qboard")) return;
+    const el=lastTap, c=kind==="no"?"fb-no":"fb-ok"; el.classList.remove("fb-ok","fb-no"); void el.offsetWidth; el.classList.add(c); setTimeout(()=>el.classList.remove(c),520); }
+  if(typeof window.snd==="function"){ const o=window.snd; window.snd=function(k){ if(k!=="tick") haptic(); if(k==="ok"||k==="no") react(k); return o.apply(this,arguments); }; }
+
+  /* tab bar: a tick on tap, and the tab you land on gives a small bounce */
+  const tb=D.querySelector(".tabbar");
+  if(tb){ tb.addEventListener("click",e=>{ const a=e.target.closest("a"); if(!a) return; haptic(); try{ sessionStorage.setItem("gt-tab-pop","1"); }catch(x){} if(a.getAttribute("aria-current")==="page"){ e.preventDefault(); scrollTo({top:0,behavior:RM.matches?"auto":"smooth"}); } });
+    try{ if(sessionStorage.getItem("gt-tab-pop")){ sessionStorage.removeItem("gt-tab-pop"); tb.classList.add("arrived"); } }catch(x){} }
+
+  /* compact title bar */
+  const nb=D.createElement("div"); nb.className="navc"; nb.setAttribute("aria-hidden","true"); nb.innerHTML="<span></span>"; B.appendChild(nb);
+  let h1=null; const io=new IntersectionObserver(es=>{ for(const e of es) if(e.target===h1) nb.classList.toggle("on",!e.isIntersecting&&e.boundingClientRect.top<60); },{rootMargin:"-56px 0px 0px 0px"});
+  function bindTitle(){ const h=[...D.querySelectorAll(".brand h1")].find(x=>x.offsetParent!==null&&!x.closest("[hidden]")); if(h===h1) return; if(h1) io.unobserve(h1); h1=h||null; nb.classList.remove("on"); if(h1){ nb.firstChild.textContent=h1.textContent.trim(); io.observe(h1); } }
+
+  /* numbers count up when they first appear */
+  const CNT=".card.center .big,.ring b,.stat b,.mtres span";
+  function countUp(el){ if(RM.matches||el.dataset.counted) return; el.dataset.counted="1";
+    const tn=[...el.childNodes].find(n=>n.nodeType===3&&/\d/.test(n.data)); if(!tn) return;
+    const m=tn.data.match(/^(\D*?)(\d{1,3}(?:,\d{3})+|\d+)(.*)$/s); if(!m||/^[:.]\d/.test(m[3])||/\d$/.test(m[1])) return;
+    const to=+m[2].replace(/,/g,""); if(!(to>=2)||to>1e7) return; const comma=m[2].includes(",")||to>=10000, fmt=v=>comma?v.toLocaleString("en-US"):String(v);
+    const t0=performance.now(), dur=Math.min(900,420+to*12);
+    const step=t=>{ const k=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-k,3); tn.data=m[1]+fmt(Math.round(to*e))+m[3]; if(k<1&&tn.isConnected) requestAnimationFrame(step); };
+    tn.data=m[1]+fmt(0)+m[3]; requestAnimationFrame(step); }
+
+  /* sections below the fold rise in as they scroll into view */
+  const SR=".sec,.card,.mode,.tile,.deck,.trick,.glist,.cbtn,.mcard,.hcard,.part,.step";
+  const sio=new IntersectionObserver(es=>{ for(const e of es) if(e.isIntersecting){ e.target.classList.add("in"); sio.unobserve(e.target); } },{rootMargin:"0px 0px -6% 0px"});
+  function reveal(root){ if(RM.matches) return; const vh=innerHeight;
+    root.querySelectorAll(SR).forEach(el=>{ if(el.dataset.sr||el.closest(".sr:not(.in)")||el.closest(".gplay,.play:not(.home),.sheet")) return; el.dataset.sr="1"; const r=el.getBoundingClientRect(); if(!r.height||r.top<vh-10) return; el.classList.add("sr"); sio.observe(el); }); }
+
+  /* segmented controls: a thumb that slides to the chosen option, even across re-renders */
+  const SEG=".levels,.seg,.seg2,.seg3", last=new Map();
+  function segKey(c){ const b=c.querySelector("button"); return (b&&(b.dataset.act||b.dataset.k||b.dataset.v||b.textContent)||"")+"|"+c.className; }
+  function segs(root){ root.querySelectorAll(SEG).forEach(c=>{ const on=c.querySelector('button[aria-pressed="true"]'); if(!on) return;
+      let th=c.querySelector(":scope>.segthumb"); const key=segKey(c), fresh=!th;
+      if(fresh){ th=D.createElement("i"); th.className="segthumb"; th.setAttribute("aria-hidden","true"); c.prepend(th); c.classList.add("hasthumb"); }
+      const x=on.offsetLeft, y=on.offsetTop, w=on.offsetWidth, h=on.offsetHeight, prev=last.get(key);
+      if(fresh&&prev&&!RM.matches&&(prev.x!==x||prev.w!==w)){ th.style.transition="none"; th.style.transform=`translate(${prev.x}px,${prev.y}px)`; th.style.width=prev.w+"px"; th.style.height=prev.h+"px"; void th.offsetWidth; th.style.transition=""; }
+      th.style.transform=`translate(${x}px,${y}px)`; th.style.width=w+"px"; th.style.height=h+"px"; last.set(key,{x,y,w,h}); }); }
+
+  /* watch every re-render */
+  let q=0, added=[];
+  function flush(){ q=0; bindTitle(); const roots=added.splice(0); for(const n of roots){ if(!n.isConnected) continue; reveal(n); n.querySelectorAll&&n.querySelectorAll(CNT).forEach(el=>{ if(el.offsetParent!==null) countUp(el); }); if(n.matches&&n.matches(CNT)) countUp(n); } segs(D); }
+  new MutationObserver(ms=>{ for(const m of ms){ if(m.type==="childList") m.addedNodes.forEach(n=>{ if(n.nodeType===1) added.push(n); }); else if(m.target.nodeType===1) added.push(m.target); } if(!q) q=requestAnimationFrame(flush); })
+    .observe(B,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","aria-pressed"]});
+  added.push(B); flush();
+  addEventListener("resize",()=>segs(D));
+})();
+/* ==/TABBAR== */</script>
+</body>
+</html>

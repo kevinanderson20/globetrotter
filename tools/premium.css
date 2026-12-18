@@ -235,7 +235,7 @@ hr{border:0;height:.5px;background:var(--sep)}
 
 /* ================= WORLD / USA / EARTH ================= */
 .pg-world .next{border-radius:22px!important;box-shadow:none!important;background:linear-gradient(180deg,color-mix(in srgb,var(--cc,#34a853) 88%,#fff),var(--cc,#34a853))!important}
-.pg-world .next .eyebrow,.pg-world .daily .eyebrow,.pg-chess .next .eyebrow{color:#fff!important;opacity:.8}
+.pg-world .next .eyebrow,.pg-world .daily .eyebrow,.pg-chess .next .eyebrow,.pg-cars .next .eyebrow{color:#fff!important;opacity:.8}
 .pg-world .next h2{font-weight:700;letter-spacing:-.02em}
 .pg-world .next .go{border-radius:var(--r-btn)!important;box-shadow:none!important;font-family:var(--font)!important;font-weight:600!important;color:var(--cc)!important}
 .pg-world .next svg.deco{opacity:.14}

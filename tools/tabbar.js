@@ -2,7 +2,7 @@
 /* The bottom tab bar shared by every tab (tools/tabbar.js, copied in by tools/build_editions.py).
    Outline icons for the other tabs, a filled icon in the tint color for the one you're on. */
 (function(){
-  const m=location.pathname.match(/\/(usa|earth|math|games|elements|chess)\/(?:index\.html)?$/), cur=m?m[1]:"", root=m?"../":"./";
+  const m=location.pathname.match(/\/(usa|earth|math|games|elements|chess|cars)\/(?:index\.html)?$/), cur=m?m[1]:"", root=m?"../":"./";
   const I=(o,f)=>`<svg viewBox="0 0 28 28" aria-hidden="true"><g class="o" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${o}</g><g class="f">${f}</g></svg>`;
   const T=[
     ["",'World',I('<circle cx="14" cy="14" r="10"/><path d="M4 14h20M14 4c3 3 4.5 6.5 4.5 10S17 21 14 24c-3-3-4.5-6.5-4.5-10S11 7 14 4z"/>',
@@ -18,7 +18,9 @@
     ["elements","Elements",I('<path d="M3.5 5.5h4v13h-4zM20.5 5.5h4v13h-4zM9.5 10.5h9v8h-9zM7.5 22.5h13"/>',
       '<path d="M3 5h5v14H3zM20 5h5v14h-5zM9.5 10h9v9h-9z" fill="currentColor"/><path d="M7.5 22.5h13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>')],
     ["chess","Chess",I('<path d="M9.2 22.5C9.2 19.4 10.6 17.6 13.2 15.6L10.6 15.1C9.2 15.9 7.6 15.7 6.8 14.6L6.3 13.2C6.2 12.2 6.9 11.2 8 10.2L10.4 7.6L11.6 4.6L13.6 6.7C17.9 7 20.9 10.4 20.9 15.4L20.6 22.5ZM7.6 23.5h13.6"/><circle cx="11.6" cy="10" r=".7" fill="currentColor" stroke="none"/>',
-      '<path fill="currentColor" fill-rule="evenodd" d="M9.2 22.5C9.2 19.4 10.6 17.6 13.2 15.6L10.6 15.1C9.2 15.9 7.6 15.7 6.8 14.6L6.3 13.2C6.2 12.2 6.9 11.2 8 10.2L10.4 7.6L11.6 4.6L13.6 6.7C17.9 7 20.9 10.4 20.9 15.4L20.6 22.5ZM12.65 10a1.05 1.05 0 1 1-2.1 0a1.05 1.05 0 1 1 2.1 0Z"/><rect x="7" y="22.3" width="14.8" height="2.4" rx="1.2" fill="currentColor"/>')]
+      '<path fill="currentColor" fill-rule="evenodd" d="M9.2 22.5C9.2 19.4 10.6 17.6 13.2 15.6L10.6 15.1C9.2 15.9 7.6 15.7 6.8 14.6L6.3 13.2C6.2 12.2 6.9 11.2 8 10.2L10.4 7.6L11.6 4.6L13.6 6.7C17.9 7 20.9 10.4 20.9 15.4L20.6 22.5ZM12.65 10a1.05 1.05 0 1 1-2.1 0a1.05 1.05 0 1 1 2.1 0Z"/><rect x="7" y="22.3" width="14.8" height="2.4" rx="1.2" fill="currentColor"/>')],
+    ["cars","Cars",I('<path d="M3.5 17.5v-3.2c0-1 .6-1.8 1.6-2l2.6-.6 2.6-3.4c.5-.6 1.2-.9 2-.9h5.6c.8 0 1.5.3 2 .9l2.8 3.4 1.9.4c1 .2 1.6 1 1.6 2v3.4h-2"/><path d="M9.5 17.5h9M7.7 11.7h12.6"/><circle cx="7" cy="18" r="2.4"/><circle cx="21" cy="18" r="2.4"/>',
+      '<path d="M3 17.6v-3.3c0-1.2.8-2.2 2-2.4l2.4-.5 2.6-3.5c.6-.8 1.5-1.2 2.4-1.2h5.4c1 0 1.9.4 2.4 1.2l2.7 3.5 1.8.4c1.2.2 2 1.2 2 2.4v3.4z" fill="currentColor"/><circle cx="7.2" cy="18.2" r="3" fill="currentColor" stroke="var(--glass-solid,#fff)" stroke-width="1.6"/><circle cx="20.8" cy="18.2" r="3" fill="currentColor" stroke="var(--glass-solid,#fff)" stroke-width="1.6"/>')]
   ];
   const nav=document.createElement("nav"); nav.className="tabbar"; nav.setAttribute("aria-label","Tabs");
   nav.innerHTML=T.map(([k,n,ic])=>`<a href="${root}${k?k+"/":""}"${k===cur?' aria-current="page"':""}>${ic}<span>${n}</span></a>`).join("");
