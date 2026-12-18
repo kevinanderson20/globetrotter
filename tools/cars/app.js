@@ -9,9 +9,10 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const shuffle=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 /*DIAGRAMS*/
 /*DATA*/
+/*DATA2*/
 
 /* ---------- saved state ---------- */
-const FRESH=()=>({done:{},q:{},days:[],daily:{},streak:{n:0,last:null},sound:true,seenParts:{}});
+const FRESH=()=>({done:{},q:{},days:[],daily:{},streak:{n:0,last:null},sound:true,seenParts:{},rp:{},diy:{},car:"2008 Toyota Tundra, 450,000 miles"});
 let S=FRESH(); try{ const raw=localStorage.getItem(LS); if(raw) S=Object.assign(S,JSON.parse(raw)); }catch(e){}
 function save(){ try{ localStorage.setItem(LS,JSON.stringify(S)); }catch(e){} }
 const dstr=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
@@ -117,6 +118,46 @@ function glossary(){ const all=[...GLOSSARY.map(([n,d])=>({n,d})),...Object.valu
   $('gq').oninput=e=>draw(e.target.value); draw(""); scrollTo(0,0); }
 const backBar=t=>`<div class="bar"><button class="x" data-act="home" aria-label="Back"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M14 4 7 11l7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="ttl">${esc(t)}</div></div>`;
 
+
+/* ---------- mechanic role-play ---------- */
+const nextRole=()=>ROLE.find(r=>!S.rp[r.id])||null;
+function startRole(R){ SES={kind:"role",R,i:0,score:0,max:R.steps.length*2}; openPlay(); stopAnim(); stage.hidden=true; $('pcount').textContent="";
+  panel.innerHTML=`<div class="chat" id="chat"><p class="eyebrow">${esc(R.topic)} · ${esc(R.title)}</p></div><div id="act"></div>`; roleStep(); }
+function bubble(who,html){ const c=$('chat'); c.insertAdjacentHTML("beforeend",`<div class="bub ${who}">${who==="mech"?`<span class="av" aria-hidden="true">🔧</span>`:""}<div class="bt">${html}</div></div>`); const b=c.lastElementChild; b.scrollIntoView({behavior:"smooth",block:"end"}); return b; }
+function roleStep(){ const s=SES, R=s.R; setProgress(s.i,R.steps.length);
+  if(s.i>=R.steps.length) return roleDone();
+  const st=R.steps[s.i]; bubble("mech",esc(st.say)); const opts=shuffle(st.opts);
+  $('act').innerHTML=`<p class="muted small">What do you say?</p><div class="choices">${opts.map((o,i)=>`<button class="choice" data-i="${i}">${esc(o.t)}</button>`).join("")}</div>`;
+  $('act').querySelectorAll(".choice").forEach(b=>b.onclick=()=>{ const o=opts[+b.dataset.i]; s.score+=o.s; snd(o.s===2?"ok":o.s===1?"tap":"no");
+    bubble("me",esc(o.t)); bubble("coach "+(o.s===2?"good":o.s===1?"ok":"bad"),`<b>${o.s===2?"Smart.":o.s===1?"Okay, but…":"That could cost you."}</b> ${esc(o.fb)}${o.s<2?`<span class="best">Best reply: “${esc(st.opts.find(x=>x.s===2).t)}”</span>`:""}`);
+    $('act').innerHTML=`<button class="btn go wide" id="nx">${s.i+1<R.steps.length?"Continue":"Finish"}</button>`; $('nx').onclick=()=>{ s.i++; roleStep(); }; }); }
+function roleDone(){ const s=SES, R=s.R, st=s.score===s.max?3:s.score>=s.max-1?2:1; S.rp[R.id]=Math.max(S.rp[R.id]||0,st); practiced(); snd("done"); setProgress(1,1); const nr=nextRole();
+  $('act').innerHTML=`<div class="card2 fin"><div class="stars">${[1,2,3].map(i=>`<i class="${i<=st?"on":""}">★</i>`).join("")}</div><p class="eyebrow">Remember</p><p class="idea">${esc(R.end)}</p>
+    ${nr?`<button class="btn go wide" id="nr">Next: ${esc(nr.title)}</button>`:""}<button class="btn ${nr?"ghost":"go"} wide" id="again">Try it again</button><button class="btn ghost wide" id="dn">Done</button></div>`;
+  $('act').scrollIntoView({behavior:"smooth",block:"end"}); if($('nr')) $('nr').onclick=()=>startRole(nr); $('again').onclick=()=>startRole(R); $('dn').onclick=()=>{ closePlay(); roleList(); }; }
+function roleList(){ app.innerHTML=`${backBar("Mechanic role-play")}<section class="card"><p class="idea">The mechanic says something; you pick the smartest reply. Each one is a real situation, from brake jobs to 'while we were in there'.</p></section>
+  <div class="vis">${ROLE.map(R=>`<button class="lrow ${S.rp[R.id]?"done":""}" data-act="role" data-id="${R.id}"><span class="lnum">${S.rp[R.id]?"✓":"🔧"}</span><span class="lt"><b>${esc(R.title)}</b><span>${esc(R.topic)}</span></span>${S.rp[R.id]?`<span class="lst">${"★".repeat(S.rp[R.id])}<i>${"★".repeat(3-S.rp[R.id])}</i></span>`:""}</button>`).join("")}</div>`; scrollTo(0,0); }
+
+/* ---------- DIY guides ---------- */
+const isTundra=()=>TRUCK.match.test(S.car||"");
+function diyList(){ app.innerHTML=`${backBar("DIY basics")}<section class="card"><p class="idea">Simple jobs you can do yourself, step by step. Safety first: never get under a vehicle held up only by a jack.</p></section>
+  <div class="vis">${DIY.map(d=>`<button class="lrow ${S.diy[d.id]?"done":""}" data-act="diy" data-id="${d.id}"><span class="lnum">${S.diy[d.id]?"✓":"🛠"}</span><span class="lt"><b>${esc(d.title)}</b><span>${esc([d.lvl,d.time].filter(Boolean).join(" · "))}</span></span></button>`).join("")}</div>`; scrollTo(0,0); }
+function startDiy(d){ SES={kind:"diy",d,i:-1}; openPlay(); stopAnim(); stage.hidden=true; $('pcount').textContent=""; diyStep(); }
+function diyStep(){ const s=SES, d=s.d, n=d.steps.length; setProgress(s.i+1,n+1); $('pcount').textContent=s.i>=0&&s.i<n?`${s.i+1} / ${n}`:"";
+  if(s.i<0){ panel.innerHTML=`<div class="card2"><p class="eyebrow">DIY · ${esc(d.lvl)}</p><h2 class="vh">${esc(d.title)}</h2><div class="kv3 diykv">${d.time?`<div><b>${esc(d.time)}</b><span>time</span></div>`:""}<div><b>${esc(d.lvl)}</b><span>difficulty</span></div></div>${d.tools?`<p><b>You need:</b> ${esc(d.tools)}</p>`:""}<button class="btn go wide" id="nx">Start</button></div>`; $('nx').onclick=()=>{ s.i++; diyStep(); }; return; }
+  if(s.i>=n){ S.diy[d.id]=true; practiced(); snd("done"); $('pcount').textContent="";
+    panel.innerHTML=`<div class="card2 fin"><p class="eyebrow">${esc(d.title)}</p><h2>Done</h2>${d.tundra&&isTundra()?`<p class="tnote"><b>On your Tundra:</b> ${esc(d.tundra)}</p>`:""}<button class="btn go wide" id="dn">Back to the guides</button></div>`; $('dn').onclick=()=>{ closePlay(); diyList(); }; return; }
+  panel.innerHTML=`<div class="card2"><p class="eyebrow">${esc(d.title)} · step ${s.i+1} of ${n}</p><p class="idea big2">${esc(d.steps[s.i])}</p>${s.i===n-1&&d.tundra&&isTundra()?`<p class="tnote"><b>On your Tundra:</b> ${esc(d.tundra)}</p>`:""}
+    <div class="diynav"><button class="btn ghost" id="bk">Back</button><button class="btn go" id="nx">${s.i===n-1?"Finish":"Next"}</button></div></div>`;
+  $('bk').onclick=()=>{ s.i--; diyStep(); }; $('nx').onclick=()=>{ s.i++; snd("tap"); diyStep(); }; }
+
+/* ---------- your vehicle ---------- */
+function truckCard(){ const t=isTundra();
+  return `<section class="card truck"><div class="uhead"><div><h3>${t?esc(TRUCK.title):"Your vehicle"}</h3><p class="muted">${esc(S.car||"Add your vehicle")}</p></div><button class="btn ghost small" data-act="car">Edit</button></div>
+    ${t?`<ul class="tlist">${TRUCK.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:`<p class="muted small">Tips here are tuned for the '07-'13 Toyota Tundra; other vehicles get the general guides.</p>`}</section>`; }
+function editCar(){ app.innerHTML=`${backBar("Your vehicle")}<section class="card"><p class="idea">Year, make, model and mileage.</p><input class="search" id="car" value="${esc(S.car||"")}" placeholder="e.g. 2008 Toyota Tundra, 450,000 miles"><button class="btn go wide" id="sv">Save</button></section>`;
+  $('sv').onclick=()=>{ S.car=$('car').value.trim(); save(); home(); scrollTo(0,0); }; $('car').focus(); }
+
 /* ---------- home ---------- */
 function home(){ const nl=nextLesson(), nd=Object.keys(S.done).length, pool=reviewPool().length, did=S.daily[today()], due=ALLQ.filter(q=>S.done[q.lesson.id]&&qstat(q).due<=Date.now()).length;
   app.innerHTML=`
@@ -125,9 +166,12 @@ function home(){ const nl=nextLesson(), nd=Object.keys(S.done).length, pool=revi
   ${nl?`<button class="next" style="--cc:${nl.u.c}" data-act="lesson" data-id="${nl.id}"><span class="eyebrow">${nd?"Next lesson":"Start here"} · ${esc(nl.u.name)}</span><h2>${esc(nl.title)}</h2><p>${esc(nl.sub)}</p><span class="go">${nd?"Continue":"Start"}</span></button>`
      :`<button class="next" style="--cc:#3c6e47" data-act="review"><span class="eyebrow">All lessons done</span><h2>Keep it fresh</h2><p>Daily review keeps it all in your head.</p><span class="go">Review</span></button>`}
   <div class="duo">
+    <button class="tile hi" data-act="rolego"><b>Mechanic role-play</b><span>${(()=>{ const d=Object.keys(S.rp).length; return d?`${d} of ${ROLE.length} done`:"Practice what to say at the shop"; })()}</span></button>
+    <button class="tile hi" data-act="diylist"><b>DIY basics</b><span>${(()=>{ const d=Object.keys(S.diy).length; return d?`${d} of ${DIY.length} guides read`:"Oil, tires, jump-starts, filters"; })()}</span></button>
     <button class="tile" data-act="review" ${pool?"":"disabled"}><b>Daily review${did?" ✓":""}</b><span>${pool?(due?`${Math.min(due,10)} due · weakest first`:"10 questions from your lessons"):"Finish a lesson first"}</span></button>
     <button class="tile" data-act="gloss"><b>Glossary</b><span>Every part and term, A to Z</span></button>
   </div>
+  ${truckCard()}
   <section class="card"><h3>Explore the diagrams</h3><p class="muted">Tap the parts to learn where everything is. Watch the engine run.</p><div class="vis">
     ${Object.entries(PARTS).map(([k,D])=>`<button class="vrow" data-act="explore" data-k="${k}"><b>${esc(D.title)}</b><span>${Object.keys(D.p).length} parts</span></button>`).join("")}</div></section>
   ${UNITS.map(u=>{ const dn=u.lessons.filter(l=>S.done[l.id]).length; return `<section class="card unit" style="--cc:${u.c}">
@@ -142,6 +186,11 @@ function home(){ const nl=nextLesson(), nd=Object.keys(S.done).length, pool=revi
 app.addEventListener("click",e=>{ const b=e.target.closest("[data-act]"); if(!b||b.disabled) return; const a=b.dataset.act; ac();
   if(a==="lesson") return startLesson(LESSONS.find(l=>l.id===b.dataset.id));
   if(a==="review") return startReview();
+  if(a==="rolego") return roleList();
+  if(a==="role") return startRole(ROLE.find(r=>r.id===b.dataset.id));
+  if(a==="diylist") return diyList();
+  if(a==="diy") return startDiy(DIY.find(d=>d.id===b.dataset.id));
+  if(a==="car") return editCar();
   if(a==="explore") return explore(b.dataset.k);
   if(a==="gloss") return glossary();
   if(a==="home"){ home(); return scrollTo(0,0); }
@@ -153,5 +202,5 @@ async function checkUpdate(){ if(!navigator.onLine||APP_VERSION==="dev"||!play.h
   try{ const r=await fetch("../version.json",{cache:"no-store"}); if(!r.ok) return; const v=(await r.json()).v; if(v&&v!==APP_VERSION) $('updBtn').hidden=false; }catch(e){} }
 $('updBtn').onclick=async()=>{ $('updBtn').textContent="Updating…"; try{ const reg=await navigator.serviceWorker?.getRegistration(); await reg?.update(); }catch(e){} location.reload(); };
 setTimeout(checkUpdate,1500); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); });
-window.CARS={get SES(){ return SES; }, LESSONS, ALLQ};
+window.CARS={get SES(){ return SES; }, LESSONS, ALLQ, ROLE, DIY};
 home();
